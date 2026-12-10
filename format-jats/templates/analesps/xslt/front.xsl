@@ -101,7 +101,7 @@
                     <xsl:if
                         test="position() != last()">
                         <xsl:choose>
-                            <xsl:when test="position() = last() - 1">, and </xsl:when>
+                            <xsl:when test="position() = last() - 1"><xsl:text> and </xsl:text></xsl:when>
                             <xsl:otherwise>, </xsl:otherwise>
                         </xsl:choose>
                     </xsl:if>
