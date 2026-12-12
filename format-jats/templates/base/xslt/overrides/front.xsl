@@ -63,7 +63,7 @@
                     <xsl:text>, vol. </xsl:text>
                     <xsl:value-of select="article-meta/volume"/>
                     <xsl:text> (</xsl:text>
-                    <xsl:value-of select="article-meta/pub-date/year[1]"/>
+                    <xsl:value-of select="(article-meta/pub-date[@date-type='collection' or @pub-type='collection']/year, article-meta/pub-date[@date-type='pub' or @pub-type='epub']/year, article-meta/pub-date/year)[1]"/>
                     <xsl:text>)</xsl:text>
                 </div>
                 <div class="footer-doi">
@@ -90,17 +90,28 @@
             <!-- 3. Authors -->
             <xsl:apply-templates select="contrib-group"/>
             
-            <!-- 3.5 Affiliations (Deduplicated) -->
+            <!-- 3.5 Affiliations (Deduplicated, SciELO-compatible) -->
             <xsl:if test="//aff">
                 <div class="affiliations-list" style="margin-top: 1em; font-style: italic;">
-                    <xsl:for-each-group select="//aff" group-by="institution">
+                    <xsl:for-each-group select="//aff" group-by="concat(lower-case(normalize-space((institution[@content-type='original'][1], institution[1])[1])), '|', lower-case(normalize-space(country[1])))">
+                        <xsl:variable name="structured-text" select="string-join((
+                            institution[@content-type='orgdiv2'][normalize-space() != ''],
+                            institution[@content-type='orgdiv1'][normalize-space() != ''],
+                            institution[@content-type='orgname'][normalize-space() != ''],
+                            addr-line/named-content[@content-type='city'][normalize-space() != ''],
+                            addr-line/city[normalize-space() != ''],
+                            addr-line/named-content[@content-type='state'][normalize-space() != ''],
+                            addr-line/state[normalize-space() != '']
+                        )/normalize-space(.), ', ')"/>
+                        <xsl:variable name="base-text" select="if (institution[@content-type='original'][normalize-space() != '']) then normalize-space(institution[@content-type='original'][1]) else if ($structured-text != '') then $structured-text else normalize-space(institution[1])"/>
+                        <xsl:variable name="country-text" select="normalize-space(country[1])"/>
                         <div class="affiliation">
                             <sup><xsl:value-of select="position()"/></sup>
                             <xsl:text> </xsl:text>
-                            <xsl:value-of select="institution"/>
-                            <xsl:if test="country">
+                            <xsl:value-of select="$base-text"/>
+                            <xsl:if test="$country-text != '' and not(ends-with(lower-case($base-text), lower-case($country-text)))">
                                 <xsl:text>, </xsl:text>
-                                <xsl:value-of select="country"/>
+                                <xsl:value-of select="$country-text"/>
                             </xsl:if>
                         </div>
                     </xsl:for-each-group>
@@ -271,22 +282,24 @@
                 </xsl:otherwise>
             </xsl:choose>
             <!-- Render affiliations as superscripts based on deduplicated institution index -->
-            <xsl:if test="xref[@ref-type='aff']">
+            <xsl:if test="xref[@ref-type='aff'] or @corresp='yes'">
                 <sup>
                     <xsl:for-each select="xref[@ref-type='aff']">
-                        <xsl:variable name="inst-name" select="string(//aff[@id=current()/@rid]/institution)"/>
-                        <xsl:for-each-group select="//aff" group-by="institution">
-                            <xsl:if test="institution = $inst-name">
+                        <xsl:variable name="target-aff" select="//aff[@id=current()/@rid][1]"/>
+                        <xsl:variable name="target-key" select="concat(lower-case(normalize-space(($target-aff/institution[@content-type='original'][1], $target-aff/institution[1])[1])), '|', lower-case(normalize-space($target-aff/country[1])))"/>
+                        <xsl:for-each-group select="//aff" group-by="concat(lower-case(normalize-space((institution[@content-type='original'][1], institution[1])[1])), '|', lower-case(normalize-space(country[1])))">
+                            <xsl:if test="current-grouping-key() = $target-key">
                                 <xsl:value-of select="position()"/>
                             </xsl:if>
                         </xsl:for-each-group>
                         <xsl:if test="position() != last()">
-                            <xsl:text>, </xsl:text>
+                            <xsl:text>,</xsl:text>
                         </xsl:if>
                     </xsl:for-each>
+                    <xsl:if test="@corresp='yes'">*</xsl:if>
                 </sup>
             </xsl:if>
-            <xsl:apply-templates select="*[not(self::name) and not(self::email) and not(self::xref[@ref-type='aff'])]"/>
+            <xsl:apply-templates select="*[not(self::name) and not(self::email) and not(self::xref[@ref-type='aff']) and not(self::xref[@ref-type='corresp'])]"/>
         </div>
     </xsl:template>
 
@@ -323,17 +336,26 @@
             <div data-var="one-line-authors-compact">
                 <xsl:variable name="authors" select="//contrib[@contrib-type='author']"/>
                 <xsl:choose>
-                    <xsl:when test="count($authors) &gt; 1">
+                    <xsl:when test="count($authors) &gt; 2">
                         <xsl:value-of select="$authors[1]/name/given-names"/>
                         <xsl:text> </xsl:text>
                         <xsl:value-of select="$authors[1]/name/surname"/>
                         <xsl:text> et al.</xsl:text>
                     </xsl:when>
-                    <xsl:otherwise>
+                    <xsl:when test="count($authors) = 2">
                         <xsl:value-of select="$authors[1]/name/given-names"/>
                         <xsl:text> </xsl:text>
                         <xsl:value-of select="$authors[1]/name/surname"/>
-                    </xsl:otherwise>
+                        <xsl:text> and </xsl:text>
+                        <xsl:value-of select="$authors[2]/name/given-names"/>
+                        <xsl:text> </xsl:text>
+                        <xsl:value-of select="$authors[2]/name/surname"/>
+                    </xsl:when>
+                    <xsl:when test="count($authors) = 1">
+                        <xsl:value-of select="$authors[1]/name/given-names"/>
+                        <xsl:text> </xsl:text>
+                        <xsl:value-of select="$authors[1]/name/surname"/>
+                    </xsl:when>
                 </xsl:choose>
             </div>
         </div>

@@ -8,6 +8,11 @@
             <xsl:call-template name="pdf-calculated-vars" />
 
             <!-- Cabecera Gris -->
+            <xsl:variable name="issue-year" select="(
+                article-meta/pub-date[@date-type='collection' or @pub-type='collection']/year,
+                article-meta/pub-date[@date-type='pub' or @pub-type='epub']/year,
+                article-meta/pub-date/year
+            )[1]" />
             <div class="analesps-header">
                 <!-- Columna Izquierda -->
                 <div class="header-left">
@@ -15,25 +20,71 @@
                         class="journal-logo" />
                     <div class="journal-info">
                         <p class="journal-info-title">
-                            <xsl:value-of
-                                select="lower-case(journal-meta/journal-title-group/journal-title[@xml:lang='en'])" />
+                            <xsl:variable name="journal-title-es" select="normalize-space((
+                                journal-meta/journal-title-group/journal-title[@xml:lang='es'],
+                                journal-meta/journal-title-group/trans-title-group[@xml:lang='es']/trans-title
+                            )[1])" />
+                            <xsl:variable name="journal-title-en" select="normalize-space((
+                                journal-meta/journal-title-group/journal-title[@xml:lang='en'],
+                                journal-meta/journal-title-group/trans-title-group[@xml:lang='en']/trans-title
+                            )[1])" />
+                            <xsl:variable name="journal-title-fallback" select="normalize-space(journal-meta/journal-title-group/journal-title[1])" />
+                            <xsl:choose>
+                                <xsl:when test="$journal-title-es != '' and $journal-title-en != '' and lower-case($journal-title-es) != lower-case($journal-title-en)">
+                                    <xsl:value-of select="lower-case($journal-title-es)" />
+                                    <xsl:text> [</xsl:text>
+                                    <xsl:value-of select="lower-case($journal-title-en)" />
+                                    <xsl:text>]</xsl:text>
+                                </xsl:when>
+                                <xsl:when test="$journal-title-es != ''">
+                                    <xsl:value-of select="lower-case($journal-title-es)" />
+                                </xsl:when>
+                                <xsl:when test="$journal-title-en != ''">
+                                    <xsl:value-of select="lower-case($journal-title-en)" />
+                                </xsl:when>
+                                <xsl:otherwise>
+                                    <xsl:value-of select="lower-case($journal-title-fallback)" />
+                                </xsl:otherwise>
+                            </xsl:choose>
                         </p>
                         <p class="journal-info-details">
-                            <xsl:value-of select="article-meta/pub-date/year[1]" />
+                            <xsl:variable name="elocation-id" select="normalize-space(article-meta/elocation-id[1])" />
+                            <xsl:variable name="page-count" select="normalize-space(article-meta/counts/page-count/@count)" />
+                            <xsl:variable name="fpage" select="normalize-space(article-meta/fpage[1])" />
+                            <xsl:variable name="lpage" select="normalize-space(article-meta/lpage[1])" />
+                            <xsl:value-of select="$issue-year" />
                             <xsl:text>, vol. </xsl:text>
                             <xsl:value-of select="article-meta/volume" />
                             <xsl:text>, nº </xsl:text>
                             <xsl:value-of select="article-meta/issue" />
-                            <xsl:text> (may-august), </xsl:text>
-                            <xsl:value-of select="article-meta/fpage" />
-                            <xsl:text>-</xsl:text>
-                            <xsl:value-of select="article-meta/lpage" />
+                            <span class="issue-title" />
+                            <xsl:if test="$elocation-id != ''">
+                                <xsl:text>, </xsl:text>
+                                <xsl:value-of select="$elocation-id" />
+                            </xsl:if>
+                            <xsl:choose>
+                                <xsl:when test="$page-count != ''">
+                                    <xsl:text>, 1-</xsl:text>
+                                    <xsl:value-of select="$page-count" />
+                                </xsl:when>
+                                <xsl:when test="$lpage != ''">
+                                    <xsl:text>, 1-</xsl:text>
+                                    <xsl:value-of select="$lpage" />
+                                </xsl:when>
+                                <xsl:when test="$fpage != ''">
+                                    <xsl:text>, </xsl:text>
+                                    <xsl:value-of select="$fpage" />
+                                </xsl:when>
+                            </xsl:choose>
                         </p>
                         <p class="journal-info-doi">
                             <xsl:variable name="doi"
-                                select="article-meta/article-id[@pub-id-type='doi']" />
-                            <a href="https://doi.org/{$doi}">https://doi.org/<xsl:value-of
-                                    select="$doi" /></a>
+                                select="normalize-space(article-meta/article-id[@pub-id-type='doi'][1])" />
+                            <xsl:if test="$doi != ''">
+                                <xsl:variable name="doi-url"
+                                    select="if (starts-with($doi, 'http://') or starts-with($doi, 'https://')) then $doi else concat('https://doi.org/', $doi)" />
+                                <a href="{$doi-url}"><xsl:value-of select="$doi-url" /></a>
+                            </xsl:if>
                         </p>
                     </div>
                 </div>
@@ -49,11 +100,17 @@
     author(s).</p>
                         </xsl:when>
                         <xsl:otherwise>
-                            <p>© Copyright <xsl:value-of select="article-meta/pub-date/year[1]" />:
+                            <p>© Copyright <xsl:value-of select="$issue-year" />:
     The author(s).</p>
                         </xsl:otherwise>
                     </xsl:choose>
-                    <p>ISSN online: <xsl:value-of select="journal-meta/issn" /></p>
+                    <xsl:variable name="license-url" select="if (normalize-space(article-meta/permissions/license/@xlink:href) != '') then normalize-space(article-meta/permissions/license/@xlink:href) else 'https://creativecommons.org/licenses/by/4.0/'" />
+                    <p>
+                        <xsl:text>ISSN online: </xsl:text>
+                        <xsl:value-of select="journal-meta/issn" />
+                        <xsl:text>. License </xsl:text>
+                        <a href="{$license-url}">Creative Commons 4.0 BY</a>
+                    </p>
                 </div>
 
                 <!-- Columna Derecha -->
@@ -85,18 +142,21 @@
                         <xsl:value-of select="name/surname" />
 
                         <!-- Sup elements for affiliations -->
-                        <sup>
-                            <xsl:for-each select="xref[@ref-type='aff']">
-                                <xsl:variable name="inst-name" select="string(//aff[@id=current()/@rid]/institution)"/>
-                                <xsl:for-each-group select="//aff" group-by="institution">
-                                    <xsl:if test="institution = $inst-name">
-                                        <xsl:value-of select="position()"/>
-                                    </xsl:if>
-                                </xsl:for-each-group>
-                                <xsl:if test="position() != last()">, </xsl:if>
-                            </xsl:for-each>
-                            <xsl:if test="@corresp='yes'">,*</xsl:if>
-                        </sup>
+                        <xsl:if test="xref[@ref-type='aff'] or @corresp='yes'">
+                            <sup>
+                                <xsl:for-each select="xref[@ref-type='aff']">
+                                    <xsl:variable name="target-aff" select="//aff[@id=current()/@rid][1]"/>
+                                    <xsl:variable name="target-key" select="concat(lower-case(normalize-space(($target-aff/institution[@content-type='original'][1], $target-aff/institution[1])[1])), '|', lower-case(normalize-space($target-aff/country[1])))"/>
+                                    <xsl:for-each-group select="//aff" group-by="concat(lower-case(normalize-space((institution[@content-type='original'][1], institution[1])[1])), '|', lower-case(normalize-space(country[1])))">
+                                        <xsl:if test="current-grouping-key() = $target-key">
+                                            <xsl:value-of select="position()"/>
+                                        </xsl:if>
+                                    </xsl:for-each-group>
+                                    <xsl:if test="position() != last()">,</xsl:if>
+                                </xsl:for-each>
+                                <xsl:if test="@corresp='yes'">*</xsl:if>
+                            </sup>
+                        </xsl:if>
                     </div>
                     <xsl:if
                         test="position() != last()">
@@ -110,14 +170,25 @@
 
             <!-- Filiaciones -->
             <div class="analesps-affiliations-block">
-                <xsl:for-each-group select="article-meta/aff" group-by="institution">
+                <xsl:for-each-group select="article-meta/aff" group-by="concat(lower-case(normalize-space((institution[@content-type='original'][1], institution[1])[1])), '|', lower-case(normalize-space(country[1])))">
+                    <xsl:variable name="structured-text" select="string-join((
+                        institution[@content-type='orgdiv2'][normalize-space() != ''],
+                        institution[@content-type='orgdiv1'][normalize-space() != ''],
+                        institution[@content-type='orgname'][normalize-space() != ''],
+                        addr-line/named-content[@content-type='city'][normalize-space() != ''],
+                        addr-line/city[normalize-space() != ''],
+                        addr-line/named-content[@content-type='state'][normalize-space() != ''],
+                        addr-line/state[normalize-space() != '']
+                    )/normalize-space(.), ', ')"/>
+                    <xsl:variable name="base-text" select="if (institution[@content-type='original'][normalize-space() != '']) then normalize-space(institution[@content-type='original'][1]) else if ($structured-text != '') then $structured-text else normalize-space(institution[1])"/>
+                    <xsl:variable name="country-text" select="normalize-space(country[1])"/>
                     <span class="analesps-affiliation">
                         <sup><xsl:value-of select="position()"/></sup>
                         <xsl:text> </xsl:text>
-                        <xsl:value-of select="institution" />
-                        <xsl:if test="country">
+                        <xsl:value-of select="$base-text" />
+                        <xsl:if test="$country-text != '' and not(ends-with(lower-case($base-text), lower-case($country-text)))">
                             <xsl:text>, </xsl:text>
-                            <xsl:value-of select="country" />
+                            <xsl:value-of select="$country-text" />
                         </xsl:if>
                     </span>
                 </xsl:for-each-group>
@@ -154,10 +225,13 @@
                                 <span class="analesps-meta-label">Palabras clave: </span>
                                 <xsl:for-each select="article-meta/kwd-group[@xml:lang='es']/kwd">
                                     <xsl:apply-templates select="node()" />
-                                    <xsl:if
-                                        test="position() != last()">; </xsl:if>
+                                    <xsl:if test="not(ends-with(normalize-space(.), '.'))">
+                                        <xsl:text>.</xsl:text>
+                                    </xsl:if>
+                                    <xsl:if test="position() != last()">
+                                        <xsl:text> </xsl:text>
+                                    </xsl:if>
                                 </xsl:for-each>
-                                <xsl:text>.</xsl:text>
                             </p>
                         </xsl:if>
                     </div>
@@ -181,10 +255,13 @@
                                 <xsl:for-each
                                     select="(article-meta/kwd-group[@xml:lang='en'] | article-meta/kwd-group[not(@xml:lang)])/kwd">
                                     <xsl:apply-templates select="node()" />
-                                    <xsl:if
-                                        test="position() != last()">; </xsl:if>
+                                    <xsl:if test="not(ends-with(normalize-space(.), '.'))">
+                                        <xsl:text>.</xsl:text>
+                                    </xsl:if>
+                                    <xsl:if test="position() != last()">
+                                        <xsl:text> </xsl:text>
+                                    </xsl:if>
                                 </xsl:for-each>
-                                <xsl:text>.</xsl:text>
                             </p>
                         </xsl:if>
                     </div>
@@ -192,23 +269,83 @@
                 </div>
             </div>
 
-            <!-- Caja Correspondencia -->
+            <!-- Caja Correspondencia y Fechas de historial -->
             <xsl:variable name="corresp-author"
                 select="article-meta/contrib-group/contrib[@corresp='yes']" />
-            <xsl:if test="$corresp-author">
+            <xsl:variable name="history-dates" select="(
+                article-meta/history/date[@date-type='received'][1],
+                article-meta/history/date[@date-type='rev-recd'][1],
+                article-meta/history/date[@date-type='accepted'][1]
+            )" />
+            <xsl:if test="$corresp-author or exists($history-dates)">
                 <div class="analesps-corresp-box">
-                    <p>
-                        <span class="analesps-meta-label">* Correspondence address [Dirección para
+                    <xsl:if test="$corresp-author">
+                        <p>
+                            <span class="analesps-meta-label">* Correspondence address [Dirección para
     correspondencia]:</span>
-                        <br />
-                        <xsl:value-of select="$corresp-author/name/given-names" />
-                        <xsl:text> </xsl:text>
-                        <xsl:value-of select="$corresp-author/name/surname" />
-                        <xsl:text>. E-mail: </xsl:text>
-                        <a href="mailto:{$corresp-author/email}">
-                            <xsl:value-of select="$corresp-author/email" />
-                        </a>
-                    </p>
+                            <xsl:for-each select="$corresp-author">
+                                <xsl:variable name="corresp-rid" select="xref[@ref-type='corresp'][1]/@rid" />
+                                <xsl:variable name="corresp-node" select="if ($corresp-rid) then ancestor::article-meta/author-notes/corresp[@id = $corresp-rid][1] else ()" />
+                                <br />
+                                <xsl:choose>
+                                    <xsl:when test="$corresp-node">
+                                        <xsl:for-each select="$corresp-node/node()[not(self::label)]">
+                                            <xsl:choose>
+                                                <xsl:when test="self::email">
+                                                    <a href="mailto:{normalize-space(.)}">
+                                                        <xsl:value-of select="normalize-space(.)" />
+                                                    </a>
+                                                </xsl:when>
+                                                <xsl:otherwise>
+                                                    <xsl:value-of select="." />
+                                                </xsl:otherwise>
+                                            </xsl:choose>
+                                        </xsl:for-each>
+                                    </xsl:when>
+                                    <xsl:otherwise>
+                                        <xsl:value-of select="name/given-names" />
+                                        <xsl:text> </xsl:text>
+                                        <xsl:value-of select="name/surname" />
+                                        <xsl:if test="email">
+                                            <xsl:text>. E-mail: </xsl:text>
+                                            <a href="mailto:{email}">
+                                                <xsl:value-of select="email" />
+                                            </a>
+                                        </xsl:if>
+                                        <xsl:text>.</xsl:text>
+                                    </xsl:otherwise>
+                                </xsl:choose>
+                            </xsl:for-each>
+                        </p>
+                    </xsl:if>
+                    <xsl:if test="exists($history-dates)">
+                        <xsl:variable name="is-es" select="starts-with(lower-case(normalize-space(/article/@xml:lang)), 'es')" />
+                        <p class="analesps-history-line">
+                            <xsl:text>(</xsl:text>
+                            <xsl:for-each select="$history-dates">
+                                <xsl:choose>
+                                    <xsl:when test="@date-type = 'received'">
+                                        <xsl:value-of select="if ($is-es) then 'Artículo recibido: ' else 'Article received: '" />
+                                    </xsl:when>
+                                    <xsl:when test="@date-type = 'rev-recd'">
+                                        <xsl:value-of select="if ($is-es) then 'revisado: ' else 'revised: '" />
+                                    </xsl:when>
+                                    <xsl:when test="@date-type = 'accepted'">
+                                        <xsl:value-of select="if ($is-es) then 'aceptado: ' else 'accepted: '" />
+                                    </xsl:when>
+                                </xsl:choose>
+                                <xsl:value-of select="day" />
+                                <xsl:text>-</xsl:text>
+                                <xsl:value-of select="month" />
+                                <xsl:text>-</xsl:text>
+                                <xsl:value-of select="year" />
+                                <xsl:if test="position() != last()">
+                                    <xsl:text>; </xsl:text>
+                                </xsl:if>
+                            </xsl:for-each>
+                            <xsl:text>)</xsl:text>
+                        </p>
+                    </xsl:if>
                 </div>
             </xsl:if>
 
