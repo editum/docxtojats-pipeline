@@ -1,5 +1,71 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<xsl:stylesheet version="3.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform" xmlns:xlink="http://www.w3.org/1999/xlink">
+<xsl:stylesheet version="3.0"
+    xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
+    xmlns:xlink="http://www.w3.org/1999/xlink"
+    xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    xmlns:fj="http://format-jats.local/ns"
+    exclude-result-prefixes="xs fj xlink">
+
+    <!-- Affiliation helper functions (SciELO SPS 1.9 + generic JATS 1.1 + legacy compatible) -->
+    <xsl:function name="fj:aff-base-text" as="xs:string">
+        <xsl:param name="aff" as="element(aff)?"/>
+        <xsl:choose>
+            <xsl:when test="not($aff)">
+                <xsl:sequence select="''"/>
+            </xsl:when>
+            <xsl:when test="$aff/institution[@content-type='original'][normalize-space() != '']">
+                <xsl:sequence select="normalize-space($aff/institution[@content-type='original'][normalize-space() != ''][1])"/>
+            </xsl:when>
+            <xsl:otherwise>
+                <xsl:variable name="structured" select="string-join((
+                    $aff/institution[@content-type='orgdiv2'][normalize-space() != ''],
+                    $aff/institution[@content-type='orgdiv1'][normalize-space() != ''],
+                    $aff/institution[@content-type='orgname'][normalize-space() != ''],
+                    $aff/addr-line/named-content[@content-type='city'][normalize-space() != ''],
+                    $aff/addr-line/city[normalize-space() != ''],
+                    $aff/city[normalize-space() != ''],
+                    $aff/addr-line/named-content[@content-type='state'][normalize-space() != ''],
+                    $aff/addr-line/state[normalize-space() != ''],
+                    $aff/state[normalize-space() != '']
+                )/normalize-space(.), ', ')"/>
+                <xsl:choose>
+                    <xsl:when test="$structured != ''">
+                        <xsl:sequence select="$structured"/>
+                    </xsl:when>
+                    <xsl:when test="$aff/institution[normalize-space() != '']">
+                        <xsl:sequence select="string-join($aff/institution[normalize-space() != '']/normalize-space(.), ', ')"/>
+                    </xsl:when>
+                    <xsl:otherwise>
+                        <xsl:sequence select="normalize-space(string-join($aff/node()[not(self::label) and not(self::country)], ' '))"/>
+                    </xsl:otherwise>
+                </xsl:choose>
+            </xsl:otherwise>
+        </xsl:choose>
+    </xsl:function>
+
+    <xsl:function name="fj:aff-display-text" as="xs:string">
+        <xsl:param name="aff" as="element(aff)?"/>
+        <xsl:variable name="base" select="fj:aff-base-text($aff)"/>
+        <xsl:variable name="country" select="if ($aff) then normalize-space($aff/country[1]) else ''"/>
+        <xsl:choose>
+            <xsl:when test="$base != '' and $country != '' and not(ends-with(lower-case($base), lower-case($country)))">
+                <xsl:sequence select="concat($base, ', ', $country)"/>
+            </xsl:when>
+            <xsl:when test="$base != ''">
+                <xsl:sequence select="$base"/>
+            </xsl:when>
+            <xsl:otherwise>
+                <xsl:sequence select="$country"/>
+            </xsl:otherwise>
+        </xsl:choose>
+    </xsl:function>
+
+    <xsl:function name="fj:aff-key" as="xs:string">
+        <xsl:param name="aff" as="element(aff)?"/>
+        <xsl:variable name="base" select="fj:aff-base-text($aff)"/>
+        <xsl:variable name="country" select="if ($aff) then normalize-space($aff/country[1]) else ''"/>
+        <xsl:sequence select="concat(lower-case($base), '|', lower-case($country))"/>
+    </xsl:function>
 
     <!-- Global Variable for Main Language -->
     <xsl:variable name="main-lang">
@@ -90,31 +156,85 @@
             <!-- 3. Authors -->
             <xsl:apply-templates select="contrib-group"/>
             
-            <!-- 3.5 Affiliations (Deduplicated, SciELO-compatible) -->
-            <xsl:if test="//aff">
+            <!-- 3.5 Affiliations (Deduplicated, SciELO-compatible, supports article-meta/aff and contrib-group/aff) -->
+            <xsl:variable name="all-affs" select=".//aff"/>
+            <xsl:if test="$all-affs">
                 <div class="affiliations-list" style="margin-top: 1em; font-style: italic;">
-                    <xsl:for-each-group select="//aff" group-by="concat(lower-case(normalize-space((institution[@content-type='original'][1], institution[1])[1])), '|', lower-case(normalize-space(country[1])))">
-                        <xsl:variable name="structured-text" select="string-join((
-                            institution[@content-type='orgdiv2'][normalize-space() != ''],
-                            institution[@content-type='orgdiv1'][normalize-space() != ''],
-                            institution[@content-type='orgname'][normalize-space() != ''],
-                            addr-line/named-content[@content-type='city'][normalize-space() != ''],
-                            addr-line/city[normalize-space() != ''],
-                            addr-line/named-content[@content-type='state'][normalize-space() != ''],
-                            addr-line/state[normalize-space() != '']
-                        )/normalize-space(.), ', ')"/>
-                        <xsl:variable name="base-text" select="if (institution[@content-type='original'][normalize-space() != '']) then normalize-space(institution[@content-type='original'][1]) else if ($structured-text != '') then $structured-text else normalize-space(institution[1])"/>
-                        <xsl:variable name="country-text" select="normalize-space(country[1])"/>
+                    <xsl:for-each-group select="$all-affs" group-by="fj:aff-key(.)">
                         <div class="affiliation">
                             <sup><xsl:value-of select="position()"/></sup>
                             <xsl:text> </xsl:text>
-                            <xsl:value-of select="$base-text"/>
-                            <xsl:if test="$country-text != '' and not(ends-with(lower-case($base-text), lower-case($country-text)))">
-                                <xsl:text>, </xsl:text>
-                                <xsl:value-of select="$country-text"/>
-                            </xsl:if>
+                            <xsl:value-of select="fj:aff-display-text(.)"/>
                         </div>
                     </xsl:for-each-group>
+                </div>
+            </xsl:if>
+
+            <!-- 3.6 Correspondence Notes (author-notes/corresp or @corresp='yes') -->
+            <xsl:variable name="corresp-authors" select="contrib-group/contrib[@corresp='yes' or xref[@ref-type='corresp']]"/>
+            <xsl:if test="$corresp-authors or author-notes/corresp">
+                <div class="corresp-block" style="margin-top: 0.75em; font-size: 0.9em;">
+                    <p style="margin: 0; text-indent: 0;">
+                        <span class="meta-label">
+                            <xsl:choose>
+                                <xsl:when test="starts-with(lower-case($main-lang), 'es')">* Correspondencia: </xsl:when>
+                                <xsl:otherwise>* Correspondence: </xsl:otherwise>
+                            </xsl:choose>
+                        </span>
+                        <xsl:choose>
+                            <xsl:when test="$corresp-authors">
+                                <xsl:for-each select="$corresp-authors">
+                                    <xsl:variable name="corresp-rid" select="xref[@ref-type='corresp'][1]/@rid"/>
+                                    <xsl:variable name="corresp-node" select="if ($corresp-rid) then ancestor::article-meta/author-notes/corresp[@id = $corresp-rid][1] else ()"/>
+                                    <xsl:if test="position() &gt; 1"><br/></xsl:if>
+                                    <xsl:choose>
+                                        <xsl:when test="$corresp-node">
+                                            <xsl:for-each select="$corresp-node/node()[not(self::label)]">
+                                                <xsl:choose>
+                                                    <xsl:when test="self::email">
+                                                        <a href="mailto:{normalize-space(.)}">
+                                                            <xsl:value-of select="normalize-space(.)"/>
+                                                        </a>
+                                                    </xsl:when>
+                                                    <xsl:otherwise>
+                                                        <xsl:value-of select="."/>
+                                                    </xsl:otherwise>
+                                                </xsl:choose>
+                                            </xsl:for-each>
+                                        </xsl:when>
+                                        <xsl:otherwise>
+                                            <xsl:value-of select="name/given-names"/>
+                                            <xsl:text> </xsl:text>
+                                            <xsl:value-of select="name/surname"/>
+                                            <xsl:if test="email">
+                                                <xsl:text>. E-mail: </xsl:text>
+                                                <a href="mailto:{email}">
+                                                    <xsl:value-of select="email"/>
+                                                </a>
+                                            </xsl:if>
+                                        </xsl:otherwise>
+                                    </xsl:choose>
+                                </xsl:for-each>
+                            </xsl:when>
+                            <xsl:otherwise>
+                                <xsl:for-each select="author-notes/corresp">
+                                    <xsl:if test="position() &gt; 1"><br/></xsl:if>
+                                    <xsl:for-each select="node()[not(self::label)]">
+                                        <xsl:choose>
+                                            <xsl:when test="self::email">
+                                                <a href="mailto:{normalize-space(.)}">
+                                                    <xsl:value-of select="normalize-space(.)"/>
+                                                </a>
+                                            </xsl:when>
+                                            <xsl:otherwise>
+                                                <xsl:value-of select="."/>
+                                            </xsl:otherwise>
+                                        </xsl:choose>
+                                    </xsl:for-each>
+                                </xsl:for-each>
+                            </xsl:otherwise>
+                        </xsl:choose>
+                    </p>
                 </div>
             </xsl:if>
             
@@ -282,12 +402,15 @@
                 </xsl:otherwise>
             </xsl:choose>
             <!-- Render affiliations as superscripts based on deduplicated institution index -->
-            <xsl:if test="xref[@ref-type='aff'] or @corresp='yes'">
+            <xsl:variable name="all-affs" select="ancestor::article-meta//aff"/>
+            <xsl:variable name="valid-aff-xrefs" select="xref[@ref-type='aff'][@rid = $all-affs/@id]"/>
+            <xsl:variable name="is-corresp" select="@corresp='yes' or exists(xref[@ref-type='corresp'])"/>
+            <xsl:if test="$valid-aff-xrefs or $is-corresp">
                 <sup>
-                    <xsl:for-each select="xref[@ref-type='aff']">
-                        <xsl:variable name="target-aff" select="//aff[@id=current()/@rid][1]"/>
-                        <xsl:variable name="target-key" select="concat(lower-case(normalize-space(($target-aff/institution[@content-type='original'][1], $target-aff/institution[1])[1])), '|', lower-case(normalize-space($target-aff/country[1])))"/>
-                        <xsl:for-each-group select="//aff" group-by="concat(lower-case(normalize-space((institution[@content-type='original'][1], institution[1])[1])), '|', lower-case(normalize-space(country[1])))">
+                    <xsl:for-each select="$valid-aff-xrefs">
+                        <xsl:variable name="target-aff" select="$all-affs[@id=current()/@rid][1]"/>
+                        <xsl:variable name="target-key" select="fj:aff-key($target-aff)"/>
+                        <xsl:for-each-group select="$all-affs" group-by="fj:aff-key(.)">
                             <xsl:if test="current-grouping-key() = $target-key">
                                 <xsl:value-of select="position()"/>
                             </xsl:if>
@@ -296,7 +419,7 @@
                             <xsl:text>,</xsl:text>
                         </xsl:if>
                     </xsl:for-each>
-                    <xsl:if test="@corresp='yes'">*</xsl:if>
+                    <xsl:if test="$is-corresp">*</xsl:if>
                 </sup>
             </xsl:if>
             <xsl:apply-templates select="*[not(self::name) and not(self::email) and not(self::xref[@ref-type='aff']) and not(self::xref[@ref-type='corresp'])]"/>

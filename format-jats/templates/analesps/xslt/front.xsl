@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xsl:stylesheet version="3.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
-    xmlns:xlink="http://www.w3.org/1999/xlink">
+    xmlns:xlink="http://www.w3.org/1999/xlink"
+    xmlns:fj="http://format-jats.local/ns"
+    exclude-result-prefixes="fj xlink">
 
     <xsl:template match="front">
         <header class="front">
@@ -134,6 +136,7 @@
             </div>
 
             <!-- Autores en Línea -->
+            <xsl:variable name="all-affs" select="article-meta//aff" />
             <div class="analesps-authors-block">
                 <xsl:for-each select="article-meta/contrib-group/contrib[@contrib-type='author']">
                     <div class="analesps-author">
@@ -142,19 +145,21 @@
                         <xsl:value-of select="name/surname" />
 
                         <!-- Sup elements for affiliations -->
-                        <xsl:if test="xref[@ref-type='aff'] or @corresp='yes'">
+                        <xsl:variable name="valid-aff-xrefs" select="xref[@ref-type='aff'][@rid = $all-affs/@id]" />
+                        <xsl:variable name="is-corresp" select="@corresp='yes' or exists(xref[@ref-type='corresp'])" />
+                        <xsl:if test="$valid-aff-xrefs or $is-corresp">
                             <sup>
-                                <xsl:for-each select="xref[@ref-type='aff']">
-                                    <xsl:variable name="target-aff" select="//aff[@id=current()/@rid][1]"/>
-                                    <xsl:variable name="target-key" select="concat(lower-case(normalize-space(($target-aff/institution[@content-type='original'][1], $target-aff/institution[1])[1])), '|', lower-case(normalize-space($target-aff/country[1])))"/>
-                                    <xsl:for-each-group select="//aff" group-by="concat(lower-case(normalize-space((institution[@content-type='original'][1], institution[1])[1])), '|', lower-case(normalize-space(country[1])))">
+                                <xsl:for-each select="$valid-aff-xrefs">
+                                    <xsl:variable name="target-aff" select="$all-affs[@id=current()/@rid][1]"/>
+                                    <xsl:variable name="target-key" select="fj:aff-key($target-aff)"/>
+                                    <xsl:for-each-group select="$all-affs" group-by="fj:aff-key(.)">
                                         <xsl:if test="current-grouping-key() = $target-key">
                                             <xsl:value-of select="position()"/>
                                         </xsl:if>
                                     </xsl:for-each-group>
                                     <xsl:if test="position() != last()">,</xsl:if>
                                 </xsl:for-each>
-                                <xsl:if test="@corresp='yes'">*</xsl:if>
+                                <xsl:if test="$is-corresp">*</xsl:if>
                             </sup>
                         </xsl:if>
                     </div>
@@ -170,26 +175,11 @@
 
             <!-- Filiaciones -->
             <div class="analesps-affiliations-block">
-                <xsl:for-each-group select="article-meta/aff" group-by="concat(lower-case(normalize-space((institution[@content-type='original'][1], institution[1])[1])), '|', lower-case(normalize-space(country[1])))">
-                    <xsl:variable name="structured-text" select="string-join((
-                        institution[@content-type='orgdiv2'][normalize-space() != ''],
-                        institution[@content-type='orgdiv1'][normalize-space() != ''],
-                        institution[@content-type='orgname'][normalize-space() != ''],
-                        addr-line/named-content[@content-type='city'][normalize-space() != ''],
-                        addr-line/city[normalize-space() != ''],
-                        addr-line/named-content[@content-type='state'][normalize-space() != ''],
-                        addr-line/state[normalize-space() != '']
-                    )/normalize-space(.), ', ')"/>
-                    <xsl:variable name="base-text" select="if (institution[@content-type='original'][normalize-space() != '']) then normalize-space(institution[@content-type='original'][1]) else if ($structured-text != '') then $structured-text else normalize-space(institution[1])"/>
-                    <xsl:variable name="country-text" select="normalize-space(country[1])"/>
+                <xsl:for-each-group select="$all-affs" group-by="fj:aff-key(.)">
                     <span class="analesps-affiliation">
                         <sup><xsl:value-of select="position()"/></sup>
                         <xsl:text> </xsl:text>
-                        <xsl:value-of select="$base-text" />
-                        <xsl:if test="$country-text != '' and not(ends-with(lower-case($base-text), lower-case($country-text)))">
-                            <xsl:text>, </xsl:text>
-                            <xsl:value-of select="$country-text" />
-                        </xsl:if>
+                        <xsl:value-of select="fj:aff-display-text(.)" />
                     </span>
                 </xsl:for-each-group>
             </div>
@@ -271,7 +261,7 @@
 
             <!-- Caja Correspondencia y Fechas de historial -->
             <xsl:variable name="corresp-author"
-                select="article-meta/contrib-group/contrib[@corresp='yes']" />
+                select="article-meta/contrib-group/contrib[@corresp='yes' or xref[@ref-type='corresp']]" />
             <xsl:variable name="history-dates" select="(
                 article-meta/history/date[@date-type='received'][1],
                 article-meta/history/date[@date-type='rev-recd'][1],
