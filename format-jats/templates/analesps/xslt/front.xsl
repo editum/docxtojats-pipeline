@@ -185,14 +185,32 @@
             </div>
 
             <!-- Resumen en 2 columnas -->
+            <xsl:variable name="article-is-es"
+                select="starts-with(lower-case(normalize-space(/article/@xml:lang)), 'es')" />
+            <xsl:variable name="abstract-es" select="(
+                article-meta/trans-abstract[@xml:lang='es'],
+                if ($article-is-es) then article-meta/abstract else ()
+            )[1]" />
+            <xsl:variable name="abstract-en" select="(
+                article-meta/trans-abstract[@xml:lang='en'],
+                if (not($article-is-es)) then article-meta/abstract else ()
+            )[1]" />
+            <xsl:variable name="kwd-es" select="(
+                article-meta/kwd-group[@xml:lang='es'],
+                if ($article-is-es) then article-meta/kwd-group[not(@xml:lang)] else ()
+            )[1]" />
+            <xsl:variable name="kwd-en" select="(
+                article-meta/kwd-group[@xml:lang='en'],
+                if (not($article-is-es)) then article-meta/kwd-group[not(@xml:lang)] else ()
+            )[1]" />
             <div class="analesps-abstracts-container">
                 <div class="analesps-abstracts-grid">
 
                     <!-- Columna Izquierda: Español -->
                     <div class="analesps-abstract-col">
-                        <!-- Título Español -->
+                        <!-- Título Español (cuando el artículo principal no es en español) -->
                         <xsl:if
-                            test="article-meta/title-group/trans-title-group[@xml:lang='es']/trans-title">
+                            test="not($article-is-es) and article-meta/title-group/trans-title-group[@xml:lang='es']/trans-title">
                             <p>
                                 <span class="analesps-meta-label">Título: </span>
                                 <xsl:apply-templates
@@ -201,19 +219,19 @@
                         </xsl:if>
 
                         <!-- Abstract Español -->
-                        <xsl:if test="article-meta/trans-abstract[@xml:lang='es']">
+                        <xsl:if test="$abstract-es">
                             <p>
                                 <span class="analesps-meta-label">Resumen: </span>
                                 <xsl:apply-templates
-                                    select="article-meta/trans-abstract[@xml:lang='es']/p/node() | article-meta/trans-abstract[@xml:lang='es']/node()[not(self::p)]" />
+                                    select="$abstract-es/p/node() | $abstract-es/node()[not(self::p)]" />
                             </p>
                         </xsl:if>
 
                         <!-- Keywords Español -->
-                        <xsl:if test="article-meta/kwd-group[@xml:lang='es']">
+                        <xsl:if test="$kwd-es">
                             <p>
                                 <span class="analesps-meta-label">Palabras clave: </span>
-                                <xsl:for-each select="article-meta/kwd-group[@xml:lang='es']/kwd">
+                                <xsl:for-each select="$kwd-es/kwd">
                                     <xsl:apply-templates select="node()" />
                                     <xsl:if test="not(ends-with(normalize-space(.), '.'))">
                                         <xsl:text>.</xsl:text>
@@ -228,22 +246,30 @@
 
                     <!-- Columna Derecha: Inglés -->
                     <div class="analesps-abstract-col">
+                        <!-- Título Inglés (cuando el artículo principal es en español) -->
+                        <xsl:if
+                            test="$article-is-es and article-meta/title-group/trans-title-group[@xml:lang='en']/trans-title">
+                            <p>
+                                <span class="analesps-meta-label">Title: </span>
+                                <xsl:apply-templates
+                                    select="article-meta/title-group/trans-title-group[@xml:lang='en']/trans-title/node()" />
+                            </p>
+                        </xsl:if>
+
                         <!-- Abstract Inglés -->
-                        <xsl:if test="article-meta/abstract">
+                        <xsl:if test="$abstract-en">
                             <p>
                                 <span class="analesps-meta-label">Abstract: </span>
                                 <xsl:apply-templates
-                                    select="article-meta/abstract/p/node() | article-meta/abstract/node()[not(self::p)]" />
+                                    select="$abstract-en/p/node() | $abstract-en/node()[not(self::p)]" />
                             </p>
                         </xsl:if>
 
                         <!-- Keywords Inglés -->
-                        <xsl:if
-                            test="article-meta/kwd-group[@xml:lang='en'] | article-meta/kwd-group[not(@xml:lang)]">
+                        <xsl:if test="$kwd-en">
                             <p>
                                 <span class="analesps-meta-label">Keywords: </span>
-                                <xsl:for-each
-                                    select="(article-meta/kwd-group[@xml:lang='en'] | article-meta/kwd-group[not(@xml:lang)])/kwd">
+                                <xsl:for-each select="$kwd-en/kwd">
                                     <xsl:apply-templates select="node()" />
                                     <xsl:if test="not(ends-with(normalize-space(.), '.'))">
                                         <xsl:text>.</xsl:text>
