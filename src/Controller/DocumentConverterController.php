@@ -274,6 +274,231 @@ class DocumentConverterController extends AbstractController implements LoggerAw
     }
 
     /**
+     * Start an asynchronous JatsPublisher V2 job so reverse proxies with tight
+     * timeouts (e.g. 30s) never hit 504 Gateway Timeout during PDF rendering.
+     *
+     * @Route("/jatsPublisherV2/jobs", name="jatsPublisherV2CreateJob", methods={"POST"})
+     */
+    public function jatsPublisherV2CreateJob(Request $request): JsonResponse
+    {
+        $form = $this->createForm(\App\Form\UploadJatsPublisherV2FormType::class);
+        $form->handleRequest($request);
+
+        if (!$form->isSubmitted()) {
+            return $this->json(['success' => false, 'errors' => 'Form not submitted.'], Response::HTTP_BAD_REQUEST);
+        }
+        if (!$form->isValid()) {
+            return $this->json(['success' => false, 'errors' => $this->getFormErrors($form)], Response::HTTP_BAD_REQUEST);
+        }
+
+        $jobsBaseDir = $this->getPublisherV2JobsDir();
+        $this->cleanupStaleJobs($jobsBaseDir);
+
+        $jobId = bin2hex(random_bytes(16));
+        $jobDir = $jobsBaseDir . DIRECTORY_SEPARATOR . $jobId;
+        $workDir = $jobDir . DIRECTORY_SEPARATOR . 'work';
+
+        try {
+            $this->filesystem->mkdir($workDir);
+
+            /** @var UploadedFile $uploadedFile */
+            $uploadedFile = $form->get('inputFile')->getData();
+            $this->extractZipSafely($uploadedFile->getPathname(), $workDir);
+
+            $files = [];
+            foreach (scandir($workDir) as $file) {
+                if (preg_match('/\.xml$/i', $file) && is_file($workDir . DIRECTORY_SEPARATOR . $file)) {
+                    $files[] = $workDir . DIRECTORY_SEPARATOR . $file;
+                }
+            }
+            if (empty($files)) {
+                throw new \RuntimeException('No JATS XML document found in ZIP file');
+            }
+            if (count($files) > 1) {
+                throw new \RuntimeException('Only one JATS XML document was expected');
+            }
+
+            $jatsFile = $files[0];
+            $theme = $form->get('theme')->getData() ?? 'base';
+            $format = $form->has('format') ? ($form->get('format')->getData() ?? 'all') : 'all';
+            $preview = $form->has('preview') ? (bool) $form->get('preview')->getData() : false;
+
+            $configPaths = [];
+            if ($form->has('issueConfigFile') && ($issueConfigFile = $form->get('issueConfigFile')->getData())) {
+                $dest = $jobDir . DIRECTORY_SEPARATOR . 'issue_config.json';
+                copy($issueConfigFile->getPathname(), $dest);
+                $configPaths[] = $dest;
+            }
+            if ($configFile = $form->get('configFile')->getData()) {
+                $dest = $jobDir . DIRECTORY_SEPARATOR . 'article_config.json';
+                copy($configFile->getPathname(), $dest);
+                $configPaths[] = $dest;
+            }
+
+            $meta = [
+                'jatsFile' => $jatsFile,
+                'theme' => $theme,
+                'format' => $format,
+                'preview' => $preview,
+                'configPaths' => $configPaths,
+                'outputName' => basename($jatsFile, '.xml') . '.zip',
+                'createdAt' => time(),
+            ];
+            file_put_contents($jobDir . DIRECTORY_SEPARATOR . 'meta.json', json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            file_put_contents($jobDir . DIRECTORY_SEPARATOR . 'status.json', json_encode([
+                'status' => 'running',
+                'startedAt' => time(),
+            ]));
+
+            $phpBin = $this->resolvePhpCliBinary();
+            $consolePath = $this->getParameter('kernel.project_dir') . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . 'console';
+            $workerLog = $jobDir . DIRECTORY_SEPARATOR . 'worker.log';
+            $cmd = sprintf(
+                'nohup %s %s jats:publisher-v2:job %s > %s 2>&1 < /dev/null &',
+                escapeshellarg($phpBin),
+                escapeshellarg($consolePath),
+                escapeshellarg($jobId),
+                escapeshellarg($workerLog)
+            );
+            exec($cmd);
+
+            return $this->json([
+                'success' => true,
+                'jobId' => $jobId,
+                'status' => 'running',
+            ], Response::HTTP_ACCEPTED);
+        } catch (\Throwable $e) {
+            $this->filesystem->remove($jobDir);
+            $this->logger->error('Failed to start JatsPublisherV2 job: ' . $e->getMessage());
+            return $this->json([
+                'success' => false,
+                'errors' => $this->getCommandErrors($e->getMessage()),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * Poll the status of an asynchronous JatsPublisher V2 job.
+     *
+     * @Route("/jatsPublisherV2/jobs/{jobId}", name="jatsPublisherV2JobStatus", methods={"GET"}, requirements={"jobId"="[a-f0-9]{16,64}"})
+     */
+    public function jatsPublisherV2JobStatus(string $jobId): JsonResponse
+    {
+        $jobDir = $this->getPublisherV2JobsDir() . DIRECTORY_SEPARATOR . $jobId;
+        $statusPath = $jobDir . DIRECTORY_SEPARATOR . 'status.json';
+
+        if (!is_file($statusPath)) {
+            return $this->json(['success' => false, 'errors' => 'Job not found.'], Response::HTTP_NOT_FOUND);
+        }
+
+        $data = json_decode((string) file_get_contents($statusPath), true);
+        if (!is_array($data)) {
+            return $this->json(['success' => true, 'jobId' => $jobId, 'status' => 'running']);
+        }
+
+        return $this->json([
+            'success' => true,
+            'jobId' => $jobId,
+            'status' => $data['status'] ?? 'running',
+            'error' => $data['error'] ?? null,
+        ]);
+    }
+
+    /**
+     * Download the resulting ZIP of a finished JatsPublisher V2 job and clean up.
+     *
+     * @Route("/jatsPublisherV2/jobs/{jobId}/download", name="jatsPublisherV2JobDownload", methods={"GET"}, requirements={"jobId"="[a-f0-9]{16,64}"})
+     */
+    public function jatsPublisherV2JobDownload(string $jobId): Response
+    {
+        $jobDir = $this->getPublisherV2JobsDir() . DIRECTORY_SEPARATOR . $jobId;
+        $statusPath = $jobDir . DIRECTORY_SEPARATOR . 'status.json';
+        $outputZipPath = $jobDir . DIRECTORY_SEPARATOR . 'output.zip';
+
+        if (!is_file($statusPath)) {
+            return $this->json(['success' => false, 'errors' => 'Job not found.'], Response::HTTP_NOT_FOUND);
+        }
+
+        $data = json_decode((string) file_get_contents($statusPath), true);
+        if (!is_array($data) || ($data['status'] ?? '') !== 'done' || !is_file($outputZipPath)) {
+            return $this->json([
+                'success' => false,
+                'errors' => $data['error'] ?? 'Job output is not ready.',
+            ], Response::HTTP_CONFLICT);
+        }
+
+        $outputName = $data['outputName'] ?? 'article.zip';
+        $this->eventDispatcher->addListener(KernelEvents::TERMINATE, function () use ($jobDir) {
+            $this->filesystem->remove($jobDir);
+        });
+
+        $response = new BinaryFileResponse($outputZipPath);
+        $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, basename($outputName));
+        return $response;
+    }
+
+    private function getPublisherV2JobsDir(): string
+    {
+        return $this->tmpdir . DIRECTORY_SEPARATOR . 'jobs';
+    }
+
+    private function cleanupStaleJobs(string $jobsBaseDir): void
+    {
+        if (!is_dir($jobsBaseDir)) {
+            return;
+        }
+        $threshold = time() - 7200;
+        foreach (array_diff(scandir($jobsBaseDir) ?: [], ['.', '..']) as $entry) {
+            $path = $jobsBaseDir . DIRECTORY_SEPARATOR . $entry;
+            if (is_dir($path) && @filemtime($path) < $threshold) {
+                $this->filesystem->remove($path);
+            }
+        }
+    }
+
+    private function extractZipSafely(string $zipPath, string $destDir): void
+    {
+        $zip = new \ZipArchive();
+        if ($zip->open($zipPath) !== true) {
+            throw new \RuntimeException('Unable to open ZIP file');
+        }
+        $realDest = realpath($destDir);
+        if ($realDest === false) {
+            $zip->close();
+            throw new \RuntimeException('Destination directory does not exist');
+        }
+
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = $zip->getNameIndex($i);
+            if ($name === false || strpos($name, '..') !== false || strpos($name, "\0") !== false) {
+                $zip->close();
+                throw new \RuntimeException('Invalid path in ZIP archive');
+            }
+            $canonical = Path::canonicalize($realDest . DIRECTORY_SEPARATOR . ltrim($name, '/\\'));
+            if ($canonical !== $realDest && strpos($canonical, $realDest . DIRECTORY_SEPARATOR) !== 0) {
+                $zip->close();
+                throw new \RuntimeException('ZIP entry escapes working directory');
+            }
+        }
+
+        if (!$zip->extractTo($destDir)) {
+            $zip->close();
+            throw new \RuntimeException('Failed to extract ZIP');
+        }
+        $zip->close();
+    }
+
+    private function resolvePhpCliBinary(): string
+    {
+        foreach (['/usr/local/bin/php', '/usr/bin/php', '/opt/homebrew/bin/php'] as $candidate) {
+            if (is_executable($candidate)) {
+                return $candidate;
+            }
+        }
+        return 'php';
+    }
+
+    /**
      * Jats publisher V2.
      * Publishes a jats to html and pdf and returns a zip file with 'pubs/' dir inside.
      * NOTE: The xml must be in the root of the zip file.
@@ -364,8 +589,9 @@ class DocumentConverterController extends AbstractController implements LoggerAw
 
     private function addDirToZip(string $dir, \ZipArchive $zip, string $basePath = '')
     {
+        $realDir = realpath($dir) ?: $dir;
         $files = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($dir, \RecursiveDirectoryIterator::SKIP_DOTS),
+            new \RecursiveDirectoryIterator($realDir, \RecursiveDirectoryIterator::SKIP_DOTS),
             \RecursiveIteratorIterator::SELF_FIRST
         );
 
@@ -377,8 +603,8 @@ class DocumentConverterController extends AbstractController implements LoggerAw
         foreach ($files as $file) {
             $filePath = $file->getRealPath();
             $relativePath = $basePath !== '' 
-                ? $basePath . '/' . substr($filePath, strlen($dir) + 1)
-                : substr($filePath, strlen($dir) + 1);
+                ? $basePath . '/' . substr($filePath, strlen($realDir) + 1)
+                : substr($filePath, strlen($realDir) + 1);
 
             if ($file->isDir()) {
                 $zip->addEmptyDir($relativePath);

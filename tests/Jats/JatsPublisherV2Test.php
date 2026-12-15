@@ -2,9 +2,11 @@
 
 namespace App\Tests\Jats;
 
+use App\Command\JatsPublisherV2JobCommand;
 use App\Service\DocConversion\App\JatsPublisherV2;
 use App\Validator\File as FileConstraint;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Validator\Validation;
 
 class JatsPublisherV2Test extends TestCase
@@ -97,5 +99,63 @@ class JatsPublisherV2Test extends TestCase
         ]);
         $requiredViolations = $validator->validate(null, $requiredConstraint);
         $this->assertCount(1, $requiredViolations);
+    }
+
+    public function testAsyncJobCommandProducesOutputZipAndUpdatesStatus(): void
+    {
+        $projectDir = dirname(__DIR__, 2);
+        $scriptPath = $projectDir . '/format-jats/bin/index.js';
+        $templatesDir = $projectDir . '/format-jats/templates';
+
+        $tmpRoot = sys_get_temp_dir() . '/jatspub_job_test_' . uniqid();
+        $jobId = 'abcdef0123456789abcdef0123456789';
+        $jobDir = $tmpRoot . '/jobs/' . $jobId;
+        $workDir = $jobDir . '/work';
+        mkdir($workDir, 0777, true);
+
+        try {
+            $xmlPath = $workDir . '/article.xml';
+            file_put_contents($xmlPath, '<?xml version="1.0" encoding="UTF-8"?><article><front><article-meta><title-group><article-title>Async Test</article-title></title-group></article-meta></front><body><p>Hello world.</p></body></article>');
+
+            $issueCfgPath = $jobDir . '/issue_config.json';
+            file_put_contents($issueCfgPath, json_encode(['issue_title' => '(test-issue)']));
+
+            file_put_contents($jobDir . '/meta.json', json_encode([
+                'jatsFile' => $xmlPath,
+                'theme' => 'analesps',
+                'format' => 'html',
+                'preview' => false,
+                'configPaths' => [$issueCfgPath],
+                'outputName' => 'article.zip',
+            ]));
+
+            $publisher = new JatsPublisherV2($scriptPath, $templatesDir, 'node', 60, true);
+            $command = new JatsPublisherV2JobCommand($publisher, $tmpRoot);
+            $tester = new CommandTester($command);
+            $exitCode = $tester->execute(['jobId' => $jobId]);
+
+            $this->assertSame(0, $exitCode);
+            $this->assertFileExists($jobDir . '/status.json');
+            $status = json_decode((string) file_get_contents($jobDir . '/status.json'), true);
+            $this->assertSame('done', $status['status'] ?? null);
+            $this->assertFileExists($jobDir . '/output.zip');
+            $this->assertDirectoryDoesNotExist($workDir);
+
+            $zip = new \ZipArchive();
+            $this->assertTrue($zip->open($jobDir . '/output.zip') === true);
+            $this->assertNotFalse($zip->locateName('pubs/article.html'));
+            $zip->close();
+        } finally {
+            if (is_dir($tmpRoot)) {
+                $it = new \RecursiveIteratorIterator(
+                    new \RecursiveDirectoryIterator($tmpRoot, \RecursiveDirectoryIterator::SKIP_DOTS),
+                    \RecursiveIteratorIterator::CHILD_FIRST
+                );
+                foreach ($it as $item) {
+                    $item->isDir() ? @rmdir($item->getPathname()) : @unlink($item->getPathname());
+                }
+                @rmdir($tmpRoot);
+            }
+        }
     }
 }
