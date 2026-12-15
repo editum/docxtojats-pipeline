@@ -66,9 +66,10 @@ class UploadJatsPublisherV2FormType extends AbstractType
                 'required' => false,
                 'constraints' => [
                     new CustomAssert\File([
+                        'required' => false,
                         'maxSize' => 5,
                         'extensions' => [
-                            'json' => [ 'application/json', 'text/plain' ]
+                            'json' => [ 'application/json', 'text/plain', 'application/octet-stream' ]
                         ],
                     ]),
                 ],
@@ -79,9 +80,10 @@ class UploadJatsPublisherV2FormType extends AbstractType
                 'required' => false,
                 'constraints' => [
                     new CustomAssert\File([
+                        'required' => false,
                         'maxSize' => 5, // 5MB should be plenty for json
                         'extensions' => [
-                            'json' => [ 'application/json', 'text/plain' ]
+                            'json' => [ 'application/json', 'text/plain', 'application/octet-stream' ]
                         ],
                     ]),
                 ],

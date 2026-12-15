@@ -3,7 +3,9 @@
 namespace App\Tests\Jats;
 
 use App\Service\DocConversion\App\JatsPublisherV2;
+use App\Validator\File as FileConstraint;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Validator\Validation;
 
 class JatsPublisherV2Test extends TestCase
 {
@@ -75,5 +77,25 @@ class JatsPublisherV2Test extends TestCase
             @rmdir($tmpDir . '/custom');
             @rmdir($tmpDir);
         }
+    }
+
+    public function testCustomFileConstraintAllowsNullWhenOptional(): void
+    {
+        $validator = Validation::createValidator();
+
+        $optionalConstraint = new FileConstraint([
+            'required' => false,
+            'maxSize' => 5,
+            'extensions' => ['json' => ['application/json', 'text/plain']],
+        ]);
+        $violations = $validator->validate(null, $optionalConstraint);
+        $this->assertCount(0, $violations);
+
+        $requiredConstraint = new FileConstraint([
+            'maxSize' => 5,
+            'extensions' => ['json' => ['application/json', 'text/plain']],
+        ]);
+        $requiredViolations = $validator->validate(null, $requiredConstraint);
+        $this->assertCount(1, $requiredViolations);
     }
 }

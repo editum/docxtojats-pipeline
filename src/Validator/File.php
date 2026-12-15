@@ -35,5 +35,11 @@ class File extends Constraint
     public array $mimeTypes = [];
     public string $mimeTypesMessage = 'The mime type {{ type }} is not valid. Allowed mime types: {{ allowedMimeTypes }}.';
 
+    /**
+     * @var bool
+     * Si es false, permite valores nulos/vacíos (campos de archivo opcionales).
+     */
+    public bool $required = true;
+
     public string $requiredMessage = "You must upload a valid {{ allowedExtensions }} file.";
 }

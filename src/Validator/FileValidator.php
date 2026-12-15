@@ -16,6 +16,18 @@ class FileValidator extends ConstraintValidator
             throw new UnexpectedTypeException($constraint, File::class);
         }
 
+        if ($value === null || $value === '') {
+            if ($constraint->required) {
+                $validValues = ! empty($constraint->extensions)
+                    ? array_keys($constraint->extensions)
+                    : $constraint->mimeTypes;
+                $this->context->buildViolation($constraint->requiredMessage)
+                    ->setParameter('{{ allowedExtensions }}', $this->formatValues($validValues))
+                    ->addViolation();
+            }
+            return;
+        }
+
         if (!$value instanceof UploadedFile) {
             $validValues = ! empty($constraint->extensions)
                 ? array_keys($constraint->extensions)
