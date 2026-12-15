@@ -60,6 +60,19 @@ class UploadJatsPublisherV2FormType extends AbstractType
                 'mapped' => false,
                 'required' => false,
             ])
+            ->add('issueConfigFile', FileType::class, [
+                'label' => 'Issue Config JSON File',
+                'mapped' => false,
+                'required' => false,
+                'constraints' => [
+                    new CustomAssert\File([
+                        'maxSize' => 5,
+                        'extensions' => [
+                            'json' => [ 'application/json', 'text/plain' ]
+                        ],
+                    ]),
+                ],
+            ])
             ->add('configFile', FileType::class, [
                 'label' => 'Config JSON File',
                 'mapped' => false,

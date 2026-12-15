@@ -33,11 +33,9 @@ h6 {
   align-items: center;
   background-color: #F2F2F2;
   /* Gris claro */
-  padding: 2px 5px;
   margin-bottom: 2rem;
   font-size: 0.65rem;
   font-family: 'Helvetica Neue', Arial, sans-serif;
-  border-bottom: 2px solid #ccc;
 }
 
 .header-left {
@@ -45,6 +43,7 @@ h6 {
   align-items: left;
   gap: 0;
   flex: 1;
+  font-size: 0.57rem;
 }
 
 .header-left img.journal-logo {
@@ -61,17 +60,19 @@ h6 {
   color: #7030A0;
   /* Morado aproximado al logo */
   margin: 0;
-  font-size: 0.65rem;
+  font-size: 0.57rem;
 }
 
 .journal-info-details,
 .journal-info-doi {
   margin: 0;
-  color: #333;
+}
+
+.journal-info-details {
+  font-family: 'Times New Roman', Times, serif;
 }
 
 .journal-info-doi a {
-  color: #333;
   text-decoration: underline;
 }
 
@@ -79,8 +80,8 @@ h6 {
   flex: 1;
   margin-left: 4px;
   text-align: left;
-  font-size: 0.55rem;
-  line-height: 1.3;
+  font-size: 0.50rem;
+  line-height: 1.25;
 }
 
 .header-center p {
@@ -93,11 +94,11 @@ h6 {
   flex-direction: column;
   align-items: center;
   flex: 0 0 76px;
-  font-size: 0.55rem;
+  font-size: 0.50rem;
 }
 
 .header-right img.cc-logo {
-  width: 76px;
+  width: 70px;
   margin-top: 3px;
 }
 
@@ -183,6 +184,10 @@ h6 {
   text-indent: 0;
 }
 
+.analesps-corresp-box p.analesps-history-line {
+  font-style: italic;
+}
+
 /* Reducir espacio superior al primer encabezado del cuerpo (Introduction) */
 main.body>section:first-of-type>h2:first-child,
 main.body>h2:first-of-type {
@@ -202,6 +207,10 @@ main.body h2 {
   font-style: normal;
 }
 
+main.body h2+p {
+  text-indent: 0;
+}
+
 h3,
 main.body h3 {
   margin-left: 1.5em;
@@ -217,8 +226,8 @@ main.body h4 {
   margin-bottom: 0;
 }
 
-h4 + p,
-main.body h4 + p {
+h4+p,
+main.body h4+p {
   margin-top: 0;
 }
 

@@ -262,6 +262,18 @@ class DocumentConverterController extends AbstractController implements LoggerAw
     }
 
     /**
+     * List available format-jats themes and their default config.json values.
+     * @Route("/jatsPublisherV2/themes", name="jatsPublisherV2Themes", methods={"GET"})
+     */
+    public function jatsPublisherV2Themes(\App\Service\DocConversion\App\JatsPublisherV2 $jatsPublisherV2): JsonResponse
+    {
+        return $this->json([
+            'success' => true,
+            'themes' => $jatsPublisherV2->getThemesConfig(),
+        ]);
+    }
+
+    /**
      * Jats publisher V2.
      * Publishes a jats to html and pdf and returns a zip file with 'pubs/' dir inside.
      * NOTE: The xml must be in the root of the zip file.
@@ -312,19 +324,22 @@ class DocumentConverterController extends AbstractController implements LoggerAw
 
                 $jatsFile = $files[0];
 
-                // Get theme, config and format
+                // Get theme, config(s) and format
                 $theme = $form->get('theme')->getData() ?? 'base';
                 $format = $form->has('format') ? ($form->get('format')->getData() ?? 'all') : 'all';
                 $preview = $form->has('preview') ? (bool) $form->get('preview')->getData() : false;
-                $configJsonPath = null;
+                $configPaths = [];
+                if ($form->has('issueConfigFile') && ($issueConfigFile = $form->get('issueConfigFile')->getData())) {
+                    $configPaths[] = $issueConfigFile->getPathname();
+                }
                 if ($configFile = $form->get('configFile')->getData()) {
-                    $configJsonPath = $configFile->getPathname();
+                    $configPaths[] = $configFile->getPathname();
                 }
 
                 $outputDir = $workdir . DIRECTORY_SEPARATOR . 'pubs';
 
                 // Publish V2
-                if (!$jatsPublisherV2($jatsFile, $theme, $configJsonPath, $outputDir, $format, $preview)) {
+                if (!$jatsPublisherV2($jatsFile, $theme, $configPaths, $outputDir, $format, $preview)) {
                     throw new \RuntimeException('Failed to convert JATS document');
                 }
 

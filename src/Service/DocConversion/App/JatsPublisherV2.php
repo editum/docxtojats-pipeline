@@ -59,12 +59,13 @@ class JatsPublisherV2 implements LoggerAwareInterface
      *
      * @param string $inputXml the input xml file
      * @param string $theme the theme to use
-     * @param string|null $configJsonPath path to config json file
+     * @param string|string[]|null $configJsonPath path (or ordered list of paths) to config json file(s)
+     * @param string $outputDir output directory
      * @param string $format The output format (html, pdf, all)
      * @param bool $preview Generate a preview HTML wrapper
      * @return bool true if success
      */
-    public function __invoke(string $inputXml, string $theme, ?string $configJsonPath, string $outputDir, string $format = 'all', bool $preview = false): bool
+    public function __invoke(string $inputXml, string $theme, $configJsonPath, string $outputDir, string $format = 'all', bool $preview = false): bool
     {
         if (!file_exists($inputXml)) {
             throw new FileNotFoundException($inputXml);
@@ -95,9 +96,18 @@ class JatsPublisherV2 implements LoggerAwareInterface
             $cmd[] = '--preview';
         }
 
-        if ($configJsonPath && file_exists($configJsonPath)) {
-            $cmd[] = '--config';
-            $cmd[] = $configJsonPath;
+        $configPaths = [];
+        if (is_array($configJsonPath)) {
+            $configPaths = $configJsonPath;
+        } elseif (is_string($configJsonPath) && $configJsonPath !== '') {
+            $configPaths = [$configJsonPath];
+        }
+
+        foreach ($configPaths as $cfgPath) {
+            if (is_string($cfgPath) && $cfgPath !== '' && file_exists($cfgPath)) {
+                $cmd[] = '--config';
+                $cmd[] = $cfgPath;
+            }
         }
 
         $process = new Process($cmd);
@@ -133,6 +143,115 @@ class JatsPublisherV2 implements LoggerAwareInterface
         }
 
         return $process->isSuccessful();
+    }
+
+    /**
+     * Discover available themes in templatesDir and return each theme's
+     * effective default config.json (merging base/config.json + <theme>/config.json).
+     *
+     * @return array<string, array{config: array<string, mixed>}>
+     */
+    public function getThemesConfig(): array
+    {
+        if (!is_dir($this->templatesDir)) {
+            return [];
+        }
+
+        $entries = scandir($this->templatesDir);
+        if (!is_array($entries)) {
+            return [];
+        }
+
+        $themeNames = [];
+        foreach ($entries as $entry) {
+            if ($entry === '.' || $entry === '..' || $entry[0] === '.') {
+                continue;
+            }
+            $dir = $this->templatesDir . DIRECTORY_SEPARATOR . $entry;
+            if (is_dir($dir)) {
+                $themeNames[] = $entry;
+            }
+        }
+
+        usort($themeNames, function (string $a, string $b): int {
+            if ($a === 'base') {
+                return -1;
+            }
+            if ($b === 'base') {
+                return 1;
+            }
+            return strcmp($a, $b);
+        });
+
+        $baseConfig = $this->readConfigFile($this->templatesDir . DIRECTORY_SEPARATOR . 'base' . DIRECTORY_SEPARATOR . 'config.json');
+
+        $themes = [];
+        foreach ($themeNames as $name) {
+            $themeConfig = $this->readConfigFile($this->templatesDir . DIRECTORY_SEPARATOR . $name . DIRECTORY_SEPARATOR . 'config.json');
+            $merged = ($name === 'base')
+                ? $this->mergeConfigs($baseConfig)
+                : $this->mergeConfigs($baseConfig, $themeConfig);
+
+            $themes[$name] = [
+                'config' => $merged,
+            ];
+        }
+
+        return $themes;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function readConfigFile(string $path): array
+    {
+        if (!is_file($path) || !is_readable($path)) {
+            return [];
+        }
+        $raw = file_get_contents($path);
+        if ($raw === false) {
+            return [];
+        }
+        $decoded = json_decode($raw, true);
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    /**
+     * Merge PdfConfig arrays in order (matching format-jats mergePdfConfigs).
+     *
+     * @param array<string, mixed> ...$configs
+     * @return array<string, mixed>
+     */
+    private function mergeConfigs(array ...$configs): array
+    {
+        $result = [];
+        foreach ($configs as $cfg) {
+            foreach ($cfg as $key => $value) {
+                if ($value === null) {
+                    continue;
+                }
+                if ($key === 'elements' && is_array($value)) {
+                    $mergedElements = isset($result['elements']) && is_array($result['elements'])
+                        ? $result['elements']
+                        : [];
+                    foreach ($value as $elId => $elOpts) {
+                        if (is_array($elOpts)) {
+                            $mergedElements[$elId] = array_merge(
+                                isset($mergedElements[$elId]) && is_array($mergedElements[$elId]) ? $mergedElements[$elId] : [],
+                                $elOpts
+                            );
+                        }
+                    }
+                    $result['elements'] = $mergedElements;
+                } elseif ($key === 'note-tag' || $key === 'note_tag') {
+                    $result['note-tag'] = $value;
+                    unset($result['note_tag']);
+                } else {
+                    $result[$key] = $value;
+                }
+            }
+        }
+        return $result;
     }
 
     public function setLogger(LoggerInterface $logger): void
