@@ -27,7 +27,7 @@ h6 {
   color: #000000;
 }
 
-/* External links blue underlined; internal cross-references inherit text color */
+/* Links styled visibly (blue underlined); break long external URLs cleanly */
 a {
   color: #0000ff;
   text-decoration: underline;
@@ -37,11 +37,6 @@ a {
 main.body a[href^="http"],
 .references li.reference a {
   line-break: anywhere;
-}
-
-a[href^="#"] {
-  color: inherit;
-  text-decoration: none;
 }
 
 /* Front Matter */

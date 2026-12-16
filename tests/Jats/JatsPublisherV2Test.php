@@ -19,8 +19,19 @@ class JatsPublisherV2Test extends TestCase
         $themes = $publisher->getThemesConfig();
 
         $this->assertArrayHasKey('base', $themes);
+        $this->assertArrayHasKey('analesdoc', $themes);
         $this->assertArrayHasKey('analesps', $themes);
         $this->assertSame('base', array_key_first($themes));
+
+        $analesdocConfig = $themes['analesdoc']['config'];
+        $this->assertSame('#issue-cover#', $analesdocConfig['issue_cover'] ?? null);
+        $this->assertSame('#one-line-authors-compact#', $analesdocConfig['heading_text'] ?? null);
+        $this->assertSame('<article-title>', $analesdocConfig['heading_text_alt'] ?? null);
+        $this->assertSame('alternate', $analesdocConfig['heading_align'] ?? null);
+        $this->assertSame('top-alternate', $analesdocConfig['page_num_position'] ?? null);
+        $this->assertSame('center', $analesdocConfig['footer_align'] ?? null);
+        $this->assertTrue($analesdocConfig['footer_on_first_page'] ?? false);
+        $this->assertSame(1, $analesdocConfig['columns'] ?? null);
 
         $analespsConfig = $themes['analesps']['config'];
         $this->assertSame('#one-line-authors-compact#', $analespsConfig['heading_text'] ?? null);
