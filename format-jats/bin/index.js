@@ -50969,7 +50969,7 @@ function resolveDynamicText(text3, $2, xmlDoc) {
     resolved = resolved.replace(/<([^>]+)>/g, (match, tagName) => {
       if (tagName.startsWith("/") || tagName.endsWith("/")) return match;
       const bareTag = tagName.split(" ")[0];
-      if (text3.includes(`</${bareTag}>`)) return match;
+      if (resolved.includes(`</${bareTag}>`)) return match;
       const elements = xmlDoc.getElementsByTagName(bareTag);
       if (elements.length > 0 && elements[0].textContent) {
         return elements[0].textContent;
@@ -51086,6 +51086,51 @@ function applyPdfConfig($2, config, xmlContent = "") {
       issueTitleNodes.remove();
     }
   }
+  const issueCoverNodes = $2(".issue-cover");
+  if (issueCoverNodes.length > 0) {
+    if (config.issue_cover !== void 0) {
+      let resolvedCover = "";
+      const rawCover = String(config.issue_cover).trim();
+      if (rawCover === "#issue-cover#") {
+        const calcNode = $2('#pdf-calculated-vars div[data-var="issue-cover"]');
+        if (calcNode.length > 0) {
+          resolvedCover = calcNode.text().trim();
+        } else if (xmlDoc) {
+          const selfUris = xmlDoc.getElementsByTagName("self-uri");
+          for (let i = 0; i < selfUris.length; i++) {
+            if (selfUris[i].getAttribute("specific-use") === "issue-cover") {
+              resolvedCover = (selfUris[i].getAttribute("xlink:href") || selfUris[i].getAttribute("href") || "").trim();
+              break;
+            }
+          }
+        }
+      } else if (rawCover !== "") {
+        resolvedCover = (resolveDynamicText(rawCover, $2, xmlDoc) || "").replace(/&amp;/g, "&").trim();
+      }
+      if (resolvedCover) {
+        issueCoverNodes.each((_, el) => {
+          const $container = $2(el);
+          const $img = $container.find("img").first();
+          if ($img.length > 0) {
+            $img.attr("src", resolvedCover);
+          } else {
+            const $newImg = $2("<img>").attr("src", resolvedCover).attr("alt", "Issue Cover");
+            $container.empty().append($newImg);
+          }
+        });
+      } else {
+        issueCoverNodes.remove();
+      }
+    } else {
+      issueCoverNodes.each((_, el) => {
+        const $container = $2(el);
+        const $img = $container.find("img").first();
+        if ($img.length === 0 || !($img.attr("src") || "").trim()) {
+          $container.remove();
+        }
+      });
+    }
+  }
   const hasCustomHeaders = !!(config.heading_text || config.heading_text_alt || config.heading_align);
   const hasCustomFooters = !!(config.footer_text || config.footer_text_alt || config.footer_align);
   const hasCustomPageNum = !!config.page_num_position;
@@ -51125,10 +51170,17 @@ function applyPdfConfig($2, config, xmlContent = "") {
       evenHeaderAlign = "right";
       oddHeaderAlign = "right";
     } else if (align === "alternate") {
-      evenBox = "@top-left";
-      oddBox = "@top-right";
-      evenHeaderAlign = "left";
-      oddHeaderAlign = "right";
+      if (config.page_num_position === "top-alternate") {
+        evenBox = "@top-right";
+        oddBox = "@top-left";
+        evenHeaderAlign = "right";
+        oddHeaderAlign = "left";
+      } else {
+        evenBox = "@top-left";
+        oddBox = "@top-right";
+        evenHeaderAlign = "left";
+        oddHeaderAlign = "right";
+      }
     }
     addBoxRule(leftBoxes, evenBox, "content: element(pdfCustomHeaderEven);");
     addBoxRule(rightBoxes, oddBox, "content: element(pdfCustomHeaderOdd);");
@@ -51156,10 +51208,17 @@ function applyPdfConfig($2, config, xmlContent = "") {
       evenFooterAlign = "right";
       oddFooterAlign = "right";
     } else if (align === "alternate") {
-      evenBox = "@bottom-left";
-      oddBox = "@bottom-right";
-      evenFooterAlign = "left";
-      oddFooterAlign = "right";
+      if (config.page_num_position === "bottom-alternate") {
+        evenBox = "@bottom-right";
+        oddBox = "@bottom-left";
+        evenFooterAlign = "right";
+        oddFooterAlign = "left";
+      } else {
+        evenBox = "@bottom-left";
+        oddBox = "@bottom-right";
+        evenFooterAlign = "left";
+        oddFooterAlign = "right";
+      }
     }
     addBoxRule(leftBoxes, evenBox, "content: element(pdfCustomFooterEven);");
     addBoxRule(rightBoxes, oddBox, "content: element(pdfCustomFooterOdd);");
@@ -51292,10 +51351,15 @@ function applyPdfConfig($2, config, xmlContent = "") {
         @page :first {
           @top-left { content: none; }
           @top-center { content: none; }
-          @top-right { content: none; }
+          @top-right { content: none; }${config.footer_on_first_page ? `
+          ${renderBoxes(
+    Object.fromEntries(
+      Object.entries(rightBoxes).filter(([boxName]) => boxName.startsWith("@bottom-"))
+    )
+  )}` : `
           @bottom-left { content: none; }
           @bottom-center { content: none; }
-          @bottom-right { content: none; }
+          @bottom-right { content: none; }`}
         }
 
         ${config.columns && config.columns > 1 ? `

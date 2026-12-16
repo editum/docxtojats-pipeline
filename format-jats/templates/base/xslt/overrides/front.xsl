@@ -142,8 +142,15 @@
 
     <xsl:template match="article-meta">
         <div class="article-meta">
-            <!-- 1. Logo -->
-            <xsl:apply-templates select="self-uri[@specific-use='issue-cover']"/>
+            <!-- 1. Logo / Issue Cover (populated from XML self-uri or config.issue_cover) -->
+            <xsl:choose>
+                <xsl:when test="self-uri[@specific-use='issue-cover']">
+                    <xsl:apply-templates select="self-uri[@specific-use='issue-cover'][1]"/>
+                </xsl:when>
+                <xsl:otherwise>
+                    <div class="issue-cover"></div>
+                </xsl:otherwise>
+            </xsl:choose>
             
             <!-- 2. Main Title -->
             <div class="title-group">
@@ -480,6 +487,26 @@
                         <xsl:value-of select="$authors[1]/name/surname"/>
                     </xsl:when>
                 </xsl:choose>
+            </div>
+            <!-- #issue-cover# -->
+            <div data-var="issue-cover">
+                <xsl:value-of select="normalize-space(article-meta/self-uri[@specific-use='issue-cover'][1]/@xlink:href)"/>
+            </div>
+            <!-- #pub-year# -->
+            <div data-var="pub-year">
+                <xsl:value-of select="normalize-space((
+                    article-meta/pub-date[@date-type='collection' or @pub-type='collection']/year,
+                    article-meta/pub-date[@date-type='pub' or @pub-type='epub']/year,
+                    article-meta/pub-date/year
+                )[1])"/>
+            </div>
+            <!-- #doi-link# -->
+            <div data-var="doi-link">
+                <xsl:variable name="doi" select="normalize-space(article-meta/article-id[@pub-id-type='doi'][1])"/>
+                <xsl:if test="$doi != ''">
+                    <xsl:variable name="doi-url" select="if (starts-with($doi, 'http://') or starts-with($doi, 'https://')) then $doi else concat('https://doi.org/', $doi)"/>
+                    <a href="{$doi-url}"><xsl:value-of select="$doi-url"/></a>
+                </xsl:if>
             </div>
         </div>
     </xsl:template>

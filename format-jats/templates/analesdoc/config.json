@@ -1,0 +1,11 @@
+{
+  "issue_cover": "#issue-cover#",
+  "heading_text": "#one-line-authors-compact#",
+  "heading_text_alt": "<article-title>",
+  "heading_align": "alternate",
+  "page_num_position": "top-alternate",
+  "footer_text": "<div class=\"footer-journal\"><i><journal-title></i>, vol. <volume> (#pub-year#)</div><div class=\"footer-doi\">#doi-link#</div>",
+  "footer_align": "center",
+  "footer_on_first_page": true,
+  "columns": 1
+}
