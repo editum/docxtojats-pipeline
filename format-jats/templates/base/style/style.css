@@ -189,6 +189,14 @@ p {
   text-indent: 0;
 }
 
+.table-panel-title {
+  font-weight: bold;
+  text-indent: 0;
+  margin: 0.75em 0 0.25em 0;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
 table {
   border-collapse: collapse;
   width: 100%;

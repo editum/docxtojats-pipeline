@@ -948,5 +948,277 @@ XML;
         $this->assertEquals('Fuente: Fuente 2.', $xpath->query('//table-wrap[@id="tbl2"]/attrib')->item(0)->textContent);
         $this->assertEquals(0, $xpath->query('/article/body/p')->length);
     }
+
+    public function testMultiPanelTablesGroupedIntoSingleTableWrapWhenScieloEnabled(): void
+    {
+        AbstractCaptionSetter::resetTitlePosition();
+
+        $xml = <<<XML
+<article>
+    <body>
+        <p>En la Tabla III se resumen las asociaciones principales encontradas en el estudio.</p>
+        <p><bold>Panel A. Licencia de publicación y titularidad</bold></p>
+        <table-wrap id="tbl1">
+            <table><tbody><tr><td>Categoría</td><td>Autoría</td><td>Total</td></tr><tr><td>CC BY</td><td>85</td><td>184</td></tr></tbody></table>
+        </table-wrap>
+        <p><bold>Panel B. Licencia y autoarchivo</bold></p>
+        <table-wrap id="tbl2">
+            <table><tbody><tr><td>Categoría</td><td>Permitido</td><td>No consta</td><td>Total</td></tr><tr><td>CC BY</td><td>52</td><td>101</td><td>184</td></tr></tbody></table>
+        </table-wrap>
+        <p><bold>Panel C. Titularidad y autoarchivo</bold></p>
+        <table-wrap id="tbl3">
+            <table><tbody><tr><td>Categoría</td><td>Total</td></tr><tr><td>Autoría</td><td>308</td></tr></tbody></table>
+        </table-wrap>
+        <p>Tabla III. Relaciones entre licencia, titularidad y autoarchivo.</p>
+        <p>Nota. Las celdas muestran n y porcentaje por fila.</p>
+        <p>Fuente: elaboración propia.</p>
+        <p>Párrafo posterior de discusión.</p>
+    </body>
+</article>
+XML;
+
+        $dom = new DOMDocument();
+        $dom->preserveWhiteSpace = false;
+        $dom->loadXML($xml);
+        $xpath = new DOMXPath($dom);
+
+        $replacements = ($this->tablesCaptionSetter)($xpath, true, true);
+
+        // Single merged <table-wrap id="tbl3"> with 3 <table> elements
+        $this->assertEquals(0, $xpath->query('//table-wrap-group')->length);
+        $wraps = $xpath->query('//table-wrap');
+        $this->assertEquals(1, $wraps->length);
+        $this->assertEquals('tbl3', $wraps->item(0)->getAttribute('id'));
+        $this->assertEquals('Tabla III', $xpath->query('//table-wrap/label')->item(0)->textContent);
+        $this->assertEquals('Relaciones entre licencia, titularidad y autoarchivo', $xpath->query('//table-wrap/caption/title')->item(0)->textContent);
+
+        // 3 tables with panel-title rows and independent colspans (3, 4, 2)
+        $tables = $xpath->query('//table-wrap/table');
+        $this->assertEquals(3, $tables->length);
+
+        $panelRows = $xpath->query('//table-wrap/table/tbody/tr[@content-type="panel-title"]/th');
+        $this->assertEquals(3, $panelRows->length);
+        $this->assertEquals('Panel A. Licencia de publicación y titularidad', $panelRows->item(0)->textContent);
+        $this->assertEquals('3', $panelRows->item(0)->getAttribute('colspan'));
+        $this->assertEquals('Panel B. Licencia y autoarchivo', $panelRows->item(1)->textContent);
+        $this->assertEquals('4', $panelRows->item(1)->getAttribute('colspan'));
+        $this->assertEquals('Panel C. Titularidad y autoarchivo', $panelRows->item(2)->textContent);
+        $this->assertEquals('2', $panelRows->item(2)->getAttribute('colspan'));
+
+        // Global note and attrib
+        $this->assertEquals('Nota. Las celdas muestran n y porcentaje por fila.', $xpath->query('//table-wrap/table-wrap-foot/p')->item(0)->textContent);
+        $this->assertEquals('Fuente: elaboración propia.', $xpath->query('//table-wrap/attrib')->item(0)->textContent);
+
+        // Body preserves intro paragraph, generated xref paragraph, and trailing discussion paragraph
+        $this->assertEquals(3, $xpath->query('/article/body/p')->length);
+        $this->assertEquals(1, $xpath->query('/article/body/p/xref[@rid="tbl3"]')->length);
+        $this->assertArrayHasKey('Tabla III', $replacements);
+    }
+
+    public function testMultiPanelTablesGroupedIntoTableWrapGroupWhenScieloDisabled(): void
+    {
+        AbstractCaptionSetter::resetTitlePosition();
+
+        $xml = <<<XML
+<article>
+    <body>
+        <p>En la Tabla III se resumen las asociaciones principales.</p>
+        <p>Panel A. Licencia y titularidad</p>
+        <table-wrap id="tbl1">
+            <table><tbody><tr><td>A</td><td>B</td></tr></tbody></table>
+        </table-wrap>
+        <p>Panel B. Licencia y autoarchivo</p>
+        <table-wrap id="tbl2">
+            <table><tbody><tr><td>C</td><td>D</td></tr></tbody></table>
+        </table-wrap>
+        <p>Panel C. Titularidad y autoarchivo</p>
+        <table-wrap id="tbl3">
+            <table><tbody><tr><td>E</td><td>F</td></tr></tbody></table>
+        </table-wrap>
+        <p>Tabla III. Relaciones entre variables.</p>
+        <p>Nota. Porcentajes por fila.</p>
+        <p>Fuente: elaboración propia.</p>
+    </body>
+</article>
+XML;
+
+        $dom = new DOMDocument();
+        $dom->preserveWhiteSpace = false;
+        $dom->loadXML($xml);
+        $xpath = new DOMXPath($dom);
+
+        $replacements = ($this->tablesCaptionSetter)($xpath, false, false);
+
+        // Single <table-wrap-group id="tbl3"> with 3 child <table-wrap>
+        $groups = $xpath->query('//table-wrap-group');
+        $this->assertEquals(1, $groups->length);
+        $this->assertEquals('tbl3', $groups->item(0)->getAttribute('id'));
+        $this->assertEquals('Tabla III', $xpath->query('//table-wrap-group/label')->item(0)->textContent);
+        $this->assertEquals('Relaciones entre variables', $xpath->query('//table-wrap-group/caption/title')->item(0)->textContent);
+
+        $children = $xpath->query('//table-wrap-group/table-wrap');
+        $this->assertEquals(3, $children->length);
+        $this->assertEquals('tbl3a', $children->item(0)->getAttribute('id'));
+        $this->assertEquals('Panel A. Licencia y titularidad', $xpath->query('./caption/title', $children->item(0))->item(0)->textContent);
+        $this->assertEquals('tbl3b', $children->item(1)->getAttribute('id'));
+        $this->assertEquals('Panel B. Licencia y autoarchivo', $xpath->query('./caption/title', $children->item(1))->item(0)->textContent);
+        $this->assertEquals('tbl3c', $children->item(2)->getAttribute('id'));
+        $this->assertEquals('Panel C. Titularidad y autoarchivo', $xpath->query('./caption/title', $children->item(2))->item(0)->textContent);
+
+        // Note and attrib live inside the last child <table-wrap> per JATS 1.1 DTD
+        $this->assertEquals(0, $xpath->query('//table-wrap-group/table-wrap-foot')->length);
+        $this->assertEquals(0, $xpath->query('//table-wrap-group/attrib')->length);
+        $this->assertEquals('Nota. Porcentajes por fila.', $xpath->query('./table-wrap-foot/p', $children->item(2))->item(0)->textContent);
+        $this->assertEquals('Fuente: elaboración propia.', $xpath->query('./attrib', $children->item(2))->item(0)->textContent);
+
+        // Intro paragraph preserved in body, all panel/caption/note/attrib paragraphs consumed
+        $this->assertEquals(1, $xpath->query('/article/body/p')->length);
+        $this->assertEquals('En la Tabla III se resumen las asociaciones principales.', $xpath->query('/article/body/p')->item(0)->textContent);
+        $this->assertArrayHasKey('Tabla III', $replacements);
+    }
+
+    public function testUngroupTablesOptionPreventsGroupingAndLeavesOnlyLastTableTitled(): void
+    {
+        AbstractCaptionSetter::resetTitlePosition();
+
+        $xml = <<<XML
+<article>
+    <body>
+        <p>Panel A. Primera parte</p>
+        <table-wrap id="tbl1"><table><tbody><tr><td>1</td></tr></tbody></table></table-wrap>
+        <p>Panel B. Segunda parte</p>
+        <table-wrap id="tbl2"><table><tbody><tr><td>2</td></tr></tbody></table></table-wrap>
+        <p>Panel C. Tercera parte</p>
+        <table-wrap id="tbl3"><table><tbody><tr><td>3</td></tr></tbody></table></table-wrap>
+        <p>Tabla III. Título general.</p>
+        <p>Nota. Detalle.</p>
+        <p>Fuente: propia.</p>
+    </body>
+</article>
+XML;
+
+        $dom = new DOMDocument();
+        $dom->preserveWhiteSpace = false;
+        $dom->loadXML($xml);
+        $xpath = new DOMXPath($dom);
+
+        // Pass 'tbl3' in ungroupTablesIds (same ID the group would have had)
+        ($this->tablesCaptionSetter)($xpath, false, true, ['tbl3']);
+
+        // Tables remain 3 independent <table-wrap> elements
+        $this->assertEquals(0, $xpath->query('//table-wrap-group')->length);
+        $this->assertEquals(3, $xpath->query('//table-wrap')->length);
+
+        // Panel paragraphs remain as normal body paragraphs
+        $bodyP = $xpath->query('/article/body/p');
+        $this->assertEquals(3, $bodyP->length);
+        $this->assertEquals('Panel A. Primera parte', $bodyP->item(0)->textContent);
+        $this->assertEquals('Panel B. Segunda parte', $bodyP->item(1)->textContent);
+        $this->assertEquals('Panel C. Tercera parte', $bodyP->item(2)->textContent);
+
+        // Only the last table (tbl3) receives the title, note, and attrib
+        $this->assertEquals(0, $xpath->query('//table-wrap[@id="tbl1"]/label')->length);
+        $this->assertEquals(0, $xpath->query('//table-wrap[@id="tbl2"]/label')->length);
+        $this->assertEquals('Tabla III', $xpath->query('//table-wrap[@id="tbl3"]/label')->item(0)->textContent);
+        $this->assertEquals('Nota. Detalle.', $xpath->query('//table-wrap[@id="tbl3"]/table-wrap-foot/p')->item(0)->textContent);
+        $this->assertEquals('Fuente: propia.', $xpath->query('//table-wrap[@id="tbl3"]/attrib')->item(0)->textContent);
+    }
+
+    public function testMultiPanelTablesWithApaCaptionAbove(): void
+    {
+        AbstractCaptionSetter::resetTitlePosition();
+
+        $xml = <<<XML
+<article>
+    <body>
+        <p>Tabla 2: Comparativa entre cohortes.</p>
+        <p>a) Cohorte 2023</p>
+        <table-wrap id="tbl1"><table><tbody><tr><td>1</td><td>2</td></tr></tbody></table></table-wrap>
+        <p>b) Cohorte 2024</p>
+        <table-wrap id="tbl2"><table><tbody><tr><td>3</td><td>4</td></tr></tbody></table></table-wrap>
+        <p>Nota. Datos ajustados.</p>
+        <p>Fuente: Base propia.</p>
+    </body>
+</article>
+XML;
+
+        $dom = new DOMDocument();
+        $dom->preserveWhiteSpace = false;
+        $dom->loadXML($xml);
+        $xpath = new DOMXPath($dom);
+
+        ($this->tablesCaptionSetter)($xpath, false, false);
+
+        $this->assertEquals(1, $xpath->query('//table-wrap-group[@id="tbl2"]')->length);
+        $this->assertEquals('Tabla 2', $xpath->query('//table-wrap-group/label')->item(0)->textContent);
+        $this->assertEquals('Comparativa entre cohortes', $xpath->query('//table-wrap-group/caption/title')->item(0)->textContent);
+        $this->assertEquals('a) Cohorte 2023', $xpath->query('//table-wrap-group/table-wrap[@id="tbl2a"]/caption/title')->item(0)->textContent);
+        $this->assertEquals('b) Cohorte 2024', $xpath->query('//table-wrap-group/table-wrap[@id="tbl2b"]/caption/title')->item(0)->textContent);
+        $this->assertEquals('Nota. Datos ajustados.', $xpath->query('//table-wrap-group/table-wrap[@id="tbl2b"]/table-wrap-foot/p')->item(0)->textContent);
+        $this->assertEquals('Fuente: Base propia.', $xpath->query('//table-wrap-group/table-wrap[@id="tbl2b"]/attrib')->item(0)->textContent);
+        $this->assertEquals(0, $xpath->query('/article/body/p')->length);
+    }
+
+    public function testAdjacentTablesWithoutSeparatorsDoNotAbsorbPrecedingBodyParagraph(): void
+    {
+        AbstractCaptionSetter::resetTitlePosition();
+
+        $xml = <<<XML
+<article>
+    <body>
+        <p>Texto normal previo a las tablas.</p>
+        <table-wrap id="tbl1"><table><tbody><tr><td>1</td></tr></tbody></table></table-wrap>
+        <table-wrap id="tbl2"><table><tbody><tr><td>2</td></tr></tbody></table></table-wrap>
+        <p>Tabla 1: Dos bloques pegados.</p>
+    </body>
+</article>
+XML;
+
+        $dom = new DOMDocument();
+        $dom->preserveWhiteSpace = false;
+        $dom->loadXML($xml);
+        $xpath = new DOMXPath($dom);
+
+        ($this->tablesCaptionSetter)($xpath, false, true);
+
+        $this->assertEquals(1, $xpath->query('//table-wrap')->length);
+        $this->assertEquals(2, $xpath->query('//table-wrap/table')->length);
+        $this->assertEquals(0, $xpath->query('//tr[@content-type="panel-title"]')->length);
+        // Preceding body paragraph stays untouched in body
+        $this->assertEquals(1, $xpath->query('/article/body/p')->length);
+        $this->assertEquals('Texto normal previo a las tablas.', $xpath->query('/article/body/p')->item(0)->textContent);
+    }
+
+    public function testEquationLayoutTableIsNeverGroupedWithFollowingDataTable(): void
+    {
+        AbstractCaptionSetter::resetTitlePosition();
+
+        $xml = <<<XML
+<article xmlns:mml="http://www.w3.org/1998/Math/MathML">
+    <body>
+        <table-wrap id="tbl1">
+            <table><tbody><tr><td><mml:math><mml:mi>x</mml:mi></mml:math></td><td>(1)</td></tr></tbody></table>
+        </table-wrap>
+        <p>Donde x representa la variable dependiente.</p>
+        <table-wrap id="tbl2">
+            <table><tbody><tr><td>A</td><td>10</td></tr></tbody></table>
+        </table-wrap>
+        <p>Tabla 1: Resultados empíricos.</p>
+    </body>
+</article>
+XML;
+
+        $dom = new DOMDocument();
+        $dom->preserveWhiteSpace = false;
+        $dom->loadXML($xml);
+        $xpath = new DOMXPath($dom);
+
+        ($this->tablesCaptionSetter)($xpath, false, false);
+
+        $this->assertEquals(0, $xpath->query('//table-wrap-group')->length);
+        $this->assertEquals(2, $xpath->query('//table-wrap')->length);
+        $this->assertEquals('Tabla 1', $xpath->query('//table-wrap[@id="tbl2"]/label')->item(0)->textContent);
+        $this->assertEquals(1, $xpath->query('/article/body/p')->length);
+    }
 }
 

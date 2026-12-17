@@ -289,15 +289,19 @@ abstract class AbstractCaptionSetter
      * Scans contiguous sibling elements immediately following the target element,
      * attaching caption (if not yet set), notes, and source attributions in any order.
      * Stops as soon as a sibling does not match any of those prefixes.
+     *
+     * @param ?DOMElement $noteAttribTarget Optional distinct target element for notes/attribs (e.g., last child of <table-wrap-group>).
      */
     protected function processTrailingElements(
         DOMXPath $xpath,
         DOMElement $el,
         bool $setTitleReference,
         array &$replacements,
-        bool $hasCaption
+        bool $hasCaption,
+        ?DOMElement $noteAttribTarget = null
     ): bool {
         $rid = $el->getAttribute('id');
+        $metaTarget = $noteAttribTarget ?? $el;
         $curr = $this->getNextSiblingElement($el, $rid);
 
         while ($curr) {
@@ -314,14 +318,14 @@ abstract class AbstractCaptionSetter
 
             if ($this->isNoteParagraph($curr)) {
                 $next = $this->getNextSiblingElement($curr, $rid);
-                $this->setNote($xpath, $el, $curr);
+                $this->setNote($xpath, $metaTarget, $curr);
                 $curr = $next;
                 continue;
             }
 
             if ($this->isAttribParagraph($curr)) {
                 $next = $this->getNextSiblingElement($curr, $rid);
-                $this->setAttrib($xpath, $el, $curr);
+                $this->setAttrib($xpath, $metaTarget, $curr);
                 $curr = $next;
                 continue;
             }
@@ -393,9 +397,9 @@ abstract class AbstractCaptionSetter
     }
 
     /**
-     * Checks if a paragraph is a generated reference paragraph containing an xref to this element.
+     * Checks if a paragraph is a generated reference paragraph containing only a single <xref>.
      */
-    protected function isReferenceParagraph(?DOMNode $node, string $rid): bool
+    protected function isAnyReferenceParagraph(?DOMNode $node): bool
     {
         if (null === $node || $node->nodeType !== XML_ELEMENT_NODE || $node->nodeName !== 'p') {
             return false;
@@ -413,7 +417,25 @@ abstract class AbstractCaptionSetter
             return false;
         }
 
-        return count($xrefs) === 1 && $xrefs[0]->getAttribute('rid') === $rid;
+        return count($xrefs) === 1;
+    }
+
+    /**
+     * Checks if a paragraph is a generated reference paragraph containing an xref to this element.
+     */
+    protected function isReferenceParagraph(?DOMNode $node, string $rid): bool
+    {
+        if (!$this->isAnyReferenceParagraph($node)) {
+            return false;
+        }
+
+        foreach ($node->childNodes as $child) {
+            if ($child->nodeType === XML_ELEMENT_NODE && $child->nodeName === 'xref') {
+                return $child->getAttribute('rid') === $rid;
+            }
+        }
+
+        return false;
     }
 
     /**

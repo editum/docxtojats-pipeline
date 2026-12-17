@@ -60,6 +60,14 @@ class DocToJatsFormType extends AbstractType
                     'placeholder' => 'Sections to remove (separated by space)',
                 ],
             ])
+            ->add(JatsConverterOptions::UNGROUP_TABLES, TextType::class, [
+                'label' => 'Ungroup tables (optional)',
+                'help' => $this->jatsConverterOptions->getDescription(JatsConverterOptions::UNGROUP_TABLES),
+                'required' => false,
+                'attr' => [
+                    'placeholder' => 'Table IDs to keep ungrouped (separated by space)',
+                ],
+            ])
             // Optional Front metadata xml file
             ->add(JatsConverterOptions::FRONT_XML_FILE, FileType::class, [
                 'label' => 'Front file (optional)',

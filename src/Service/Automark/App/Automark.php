@@ -62,6 +62,8 @@ final class Automark implements LoggerAwareInterface
      * @param bool $setFiguresTitles use next paragraph as title for figures
      * @param bool $setTablesTitles use next paragraph as title for tables
      * @param bool $replaceTitlesWithReferences for every setTitles, replace the title paragraph with a reference to the figure instead of deleting it
+     * @param bool $scieloCompatibility when true, group multi-panel tables inside a single <table-wrap> instead of <table-wrap-group>
+     * @param array<string> $ungroupTablesIds table IDs excluded from automatic multi-panel table grouping
      */
     public function __invoke(
         DOMDocument $dom,
@@ -72,7 +74,9 @@ final class Automark implements LoggerAwareInterface
         bool $generateCitations,
         bool $setFiguresTitles,
         bool $setTablesTitles,
-        bool $replaceTitlesWithReferences
+        bool $replaceTitlesWithReferences,
+        bool $scieloCompatibility = false,
+        array $ungroupTablesIds = []
     ){
         $this->logger->debug('Automark options', compact(
             'citationStyleName',
@@ -81,7 +85,9 @@ final class Automark implements LoggerAwareInterface
             'generateCitations',
             'setFiguresTitles',
             'setTablesTitles',
-            'replaceTitlesWithReferences'
+            'replaceTitlesWithReferences',
+            'scieloCompatibility',
+            'ungroupTablesIds'
         ));
 
         
@@ -100,7 +106,7 @@ final class Automark implements LoggerAwareInterface
             $iRefReplacements += ($this->figuresCaptionSetter)($xpath, $replaceTitlesWithReferences);
         }
         if ($setTablesTitles) {
-            $iRefReplacements += ($this->tablesCaptionSetter)($xpath, $replaceTitlesWithReferences);
+            $iRefReplacements += ($this->tablesCaptionSetter)($xpath, $replaceTitlesWithReferences, $scieloCompatibility, $ungroupTablesIds);
         }
 
         // ==== [ Set citations ] ====

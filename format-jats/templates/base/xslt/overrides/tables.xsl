@@ -66,10 +66,18 @@
                 </p>
             </xsl:if>
 
-            <!-- Table content -->
-            <div class="table-responsive">
-                <xsl:apply-templates select="table" />
-            </div>
+            <!-- Table content (supports single table or SciELO multi-table with panel-title rows) -->
+            <xsl:for-each select="table">
+                <xsl:variable name="panel-row" select="(thead/tr | tbody/tr | tr)[1][@content-type='panel-title']" />
+                <xsl:if test="$panel-row">
+                    <p class="table-panel-title">
+                        <xsl:apply-templates select="($panel-row/th | $panel-row/td)[1]/node()" />
+                    </p>
+                </xsl:if>
+                <div class="table-responsive">
+                    <xsl:apply-templates select="." />
+                </div>
+            </xsl:for-each>
 
             <!-- APA: Only show table-wrap-foot for Notes, not repeat label/caption -->
             <xsl:if test="table-wrap-foot">
@@ -86,6 +94,93 @@
             </xsl:if>
         </section>
     </xsl:template>
+
+    <!-- Multi-panel table group (<table-wrap-group>) -->
+    <xsl:template match="table-wrap-group">
+        <section class="table-wrap table-wrap-group">
+            <xsl:if test="@id">
+                <xsl:attribute name="id"><xsl:value-of select="@id" /></xsl:attribute>
+            </xsl:if>
+
+            <xsl:if test="label">
+                <p class="table-label">
+                    <strong>
+                        <xsl:value-of select="label" />
+                    </strong>
+                </p>
+            </xsl:if>
+
+            <xsl:if test="caption/title">
+                <p class="table-caption">
+                    <em>
+                        <xsl:variable name="raw-title" select="normalize-space(caption/title)" />
+                        <xsl:choose>
+                            <xsl:when test="starts-with($raw-title, '. ')">
+                                <xsl:value-of select="substring($raw-title, 3)" />
+                            </xsl:when>
+                            <xsl:when test="starts-with($raw-title, '.')">
+                                <xsl:value-of select="substring($raw-title, 2)" />
+                            </xsl:when>
+                            <xsl:otherwise>
+                                <xsl:value-of select="$raw-title" />
+                            </xsl:otherwise>
+                        </xsl:choose>
+                    </em>
+                </p>
+            </xsl:if>
+
+            <xsl:for-each select="table-wrap">
+                <div class="table-panel">
+                    <xsl:if test="@id">
+                        <xsl:attribute name="id"><xsl:value-of select="@id" /></xsl:attribute>
+                    </xsl:if>
+                    <xsl:if test="label or caption/title">
+                        <p class="table-panel-title">
+                            <xsl:if test="label">
+                                <xsl:value-of select="normalize-space(label)" />
+                                <xsl:if test="caption/title">
+                                    <xsl:text>. </xsl:text>
+                                </xsl:if>
+                            </xsl:if>
+                            <xsl:if test="caption/title">
+                                <xsl:apply-templates select="caption/title/node()" />
+                            </xsl:if>
+                        </p>
+                    </xsl:if>
+                    <xsl:for-each select="table">
+                        <div class="table-responsive">
+                            <xsl:apply-templates select="." />
+                        </div>
+                    </xsl:for-each>
+                    <xsl:if test="table-wrap-foot">
+                        <div class="table-foot">
+                            <xsl:apply-templates select="table-wrap-foot" />
+                        </div>
+                    </xsl:if>
+                    <xsl:if test="attrib">
+                        <div class="table-attrib">
+                            <xsl:apply-templates select="attrib" />
+                        </div>
+                    </xsl:if>
+                </div>
+            </xsl:for-each>
+
+            <xsl:if test="table-wrap-foot">
+                <div class="table-foot">
+                    <xsl:apply-templates select="table-wrap-foot" />
+                </div>
+            </xsl:if>
+
+            <xsl:if test="attrib">
+                <div class="table-attrib">
+                    <xsl:apply-templates select="attrib" />
+                </div>
+            </xsl:if>
+        </section>
+    </xsl:template>
+
+    <!-- Suppress panel-title rows inside <table> since they are rendered above as .table-panel-title -->
+    <xsl:template match="tr[@content-type='panel-title']" />
 
     <xsl:template
         match="table-wrap-foot">

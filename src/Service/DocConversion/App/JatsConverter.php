@@ -117,7 +117,9 @@ final class JatsConverter
                 $generateBibliography,
                 $this->options->setFiguresTitles,
                 $this->options->setTablesTitles,
-                $this->options->replaceTitlesWithReferences
+                $this->options->replaceTitlesWithReferences,
+                $this->options->generateScieloMixedCitations,
+                $this->options->ungroupTablesIds
             );
 
             // STEP 5: replace/set front
