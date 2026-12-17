@@ -189,6 +189,13 @@ p {
   text-indent: 0;
 }
 
+.table-responsive + .table-label,
+.table-panel + .table-label,
+.table-responsive + .table-caption,
+.table-panel + .table-caption {
+  margin-top: 0.4em;
+}
+
 .table-panel-title {
   font-weight: bold;
   text-indent: 0;

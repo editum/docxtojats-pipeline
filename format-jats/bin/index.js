@@ -51131,6 +51131,7 @@ function applyPdfConfig($2, config, xmlContent = "") {
       });
     }
   }
+  applyCaptionPositions($2, config);
   const hasCustomHeaders = !!(config.heading_text || config.heading_text_alt || config.heading_align);
   const hasCustomFooters = !!(config.footer_text || config.footer_text_alt || config.footer_align);
   const hasCustomPageNum = !!config.page_num_position;
@@ -51422,6 +51423,44 @@ function applyPdfConfig($2, config, xmlContent = "") {
       }
     </style>
   `);
+}
+function applyCaptionPositions($2, config) {
+  const tablePos = config.table_caption_position;
+  if (tablePos === "top" || tablePos === "bottom") {
+    $2("section.table-wrap").each((_, el) => {
+      const $wrap = $2(el);
+      const $captions = $wrap.children(".table-label, .table-caption");
+      if ($captions.length === 0) return;
+      if (tablePos === "top") {
+        $wrap.prepend($captions);
+      } else {
+        const $firstFoot = $wrap.children(".table-foot, .table-attrib").first();
+        if ($firstFoot.length > 0) {
+          $firstFoot.before($captions);
+        } else {
+          $wrap.append($captions);
+        }
+      }
+    });
+  }
+  const figPos = config.figure_caption_position;
+  if (figPos === "top" || figPos === "bottom") {
+    $2("figure").each((_, el) => {
+      const $fig = $2(el);
+      const $captions = $fig.children(".fig-label, .fig-caption");
+      if ($captions.length === 0) return;
+      if (figPos === "top") {
+        $fig.prepend($captions);
+      } else {
+        const $firstFoot = $fig.children(".fig-foot, .fig-attrib").first();
+        if ($firstFoot.length > 0) {
+          $firstFoot.before($captions);
+        } else {
+          $fig.append($captions);
+        }
+      }
+    });
+  }
 }
 
 // src/pipeline/notes.ts

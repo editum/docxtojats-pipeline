@@ -7,5 +7,7 @@
   "footer_text": "<div class=\"footer-journal\"><i><journal-title></i>, vol. <volume> (#pub-year#)</div><div class=\"footer-doi\">#doi-link#</div>",
   "footer_align": "center",
   "footer_on_first_page": true,
+  "table_caption_position": "bottom",
+  "figure_caption_position": "bottom",
   "columns": 1
 }
