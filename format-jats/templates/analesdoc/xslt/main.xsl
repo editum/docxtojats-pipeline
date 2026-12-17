@@ -3,5 +3,6 @@
     <xsl:import href="../../base/xslt/main.xsl"/>
     <xsl:include href="front.xsl"/>
     <xsl:include href="figures.xsl"/>
+    <xsl:include href="tables.xsl"/>
     <xsl:include href="refs.xsl"/>
 </xsl:stylesheet>

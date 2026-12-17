@@ -279,14 +279,61 @@ figcaption.fig-caption strong {
   margin: 0;
 }
 
-/* Tables */
+/* Tables: full 1px black grid borders, bold header row, single inline italic caption below */
 .table-wrap {
   margin: 12pt 0;
 }
 
-.table-label,
-.table-caption {
+.table-wrap table {
+  border-collapse: collapse;
+  width: 100%;
+  border: 1px solid #000000;
+}
+
+.table-wrap table th,
+.table-wrap table td {
+  border: 1px solid #000000;
+  padding: 5pt 6pt;
+  vertical-align: top;
+  text-align: left;
+}
+
+.table-wrap table thead th,
+.table-wrap table thead td,
+.table-wrap table:not(:has(thead)) tbody tr:first-child > :is(td, th) {
+  font-weight: bold;
+}
+
+.table-wrap table td p,
+.table-wrap table th p {
+  text-indent: 0;
+  margin: 0 0 4pt 0;
+  text-align: left;
+}
+
+.table-wrap table td p:last-child,
+.table-wrap table th p:last-child {
+  margin-bottom: 0;
+}
+
+.table-wrap .table-caption {
   font-size: 9pt;
+  font-style: italic;
+  line-height: 1.25;
+  text-indent: 0;
+  text-align: justify;
+  text-align-last: left !important;
+  margin: 4pt 0 0 0;
+}
+
+.table-wrap > .table-caption:first-child {
+  margin: 0 0 4pt 0;
+}
+
+.table-wrap .table-caption strong,
+.table-wrap .table-caption .table-label {
+  font-weight: bold;
+  font-style: italic;
 }
 
 /* Bibliography / References */
