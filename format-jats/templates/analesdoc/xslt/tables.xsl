@@ -179,7 +179,7 @@
             <xsl:when test="$first[self::bold or self::italic] and matches(normalize-space($first), $prefix-re, 'i')">
                 <strong><xsl:value-of select="normalize-space($first)" /></strong>
                 <xsl:variable name="rest" select="$first/following-sibling::node()" />
-                <xsl:if test="$rest[1][self::text()] and not(matches($rest[1], '^\s'))">
+                <xsl:if test="$rest[1][self::text()] and not(matches($rest[1], '^[\s.:,;—–-]'))">
                     <xsl:text> </xsl:text>
                 </xsl:if>
                 <xsl:apply-templates select="$rest" />

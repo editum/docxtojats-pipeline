@@ -255,10 +255,12 @@ abstract class AbstractCaptionSetter
         array $captionParts,
         DOMXPath $xpath,
         bool $setTitleReference,
-        array &$replacements
+        array &$replacements,
+        ?DOMElement $noteAttribTarget = null
     ): void {
         $doc = $el->ownerDocument;
         $rid = $el->getAttribute('id');
+        $metaTarget = $noteAttribTarget ?? $el;
 
         list($category, $id, $title, $description) = $captionParts;
 
@@ -267,8 +269,34 @@ abstract class AbstractCaptionSetter
         $title = $this->formatTitle($title);
         $description = $this->formatDescription($description);
 
+        // Extract inline trailing attribution (Fuente:/Source:) and note (Nota./Note.)
+        // when the author wrote title + note + source in the same paragraph.
+        $inlineNoteText = null;
+        $inlineAttribText = null;
+        if ($description !== null && $description !== '') {
+            list($remainingDesc, $inlineAttribText) = $this->splitTrailingAttribText($description);
+            if ($remainingDesc !== '' && $this->isNoteText($remainingDesc)) {
+                $inlineNoteText = $remainingDesc;
+                $description = null;
+            } else {
+                $description = $remainingDesc !== '' ? $remainingDesc : null;
+            }
+        }
+
         // Set the caption nodes
         $this->setCaption($xpath, $el, $label, $title, $description);
+
+        if ($inlineNoteText !== null) {
+            $noteP = $doc->createElement('p');
+            $noteP->appendChild($doc->createTextNode($inlineNoteText));
+            $this->setNote($xpath, $metaTarget, $noteP);
+        }
+
+        if ($inlineAttribText !== null) {
+            $attribEl = $doc->createElement('attrib');
+            $attribEl->appendChild($doc->createTextNode($inlineAttribText));
+            $metaTarget->appendChild($attribEl);
+        }
 
         // Add the replacement for the node
         $xrefNode = $this->createRefNode($doc, $rid, $label);
@@ -310,7 +338,7 @@ abstract class AbstractCaptionSetter
                 if (null === self::$titlePrecedesElement) {
                     self::$titlePrecedesElement = false;
                 }
-                $this->applyCaption($el, $curr, $captionParts, $xpath, $setTitleReference, $replacements);
+                $this->applyCaption($el, $curr, $captionParts, $xpath, $setTitleReference, $replacements, $metaTarget);
                 $hasCaption = true;
                 $curr = $next;
                 continue;
@@ -496,6 +524,15 @@ abstract class AbstractCaptionSetter
     }
 
     /**
+     * Checks if a raw string starts with a note or subtitle prefix.
+     */
+    protected function isNoteText(string $text): bool
+    {
+        $clean = preg_replace('/^\s+/u', '', $text);
+        return (bool) preg_match($this->noteRegex, $clean);
+    }
+
+    /**
      * Checks if a DOM node is a paragraph representing a note or subtitle.
      */
     protected function isNoteParagraph(?DOMNode $el): bool
@@ -504,10 +541,33 @@ abstract class AbstractCaptionSetter
             && $el->nodeType === XML_ELEMENT_NODE
             && $el->nodeName === 'p'
         ) {
-            $text = preg_replace('/^\s+/u', '', $el->textContent);
-            return (bool) preg_match($this->noteRegex, $text);
+            return $this->isNoteText($el->textContent);
         }
         return false;
+    }
+
+    /**
+     * Splits a trailing source attribution clause (e.g., "Fuente: elaboración propia.",
+     * "Source: ...") from the end of a caption description or note text.
+     *
+     * @return array{0: string, 1: ?string} [remaining text before attribution, extracted attribution or null]
+     */
+    protected function splitTrailingAttribText(string $text): array
+    {
+        $escaped = array_map(function ($kw) {
+            return preg_quote($kw, '/');
+        }, $this->attribKeywords);
+
+        $pattern = '/(?:^|(?<=[.!?;]))\s*((' . implode('|', $escaped) . ')(?:\s*[:.,;—–-]|\s+(?:\d+|[a-zA-Z*]{1,3})\s*[:.,;—–-])[\s\S]*)$/iu';
+        if (preg_match($pattern, $text, $match, PREG_OFFSET_CAPTURE)) {
+            $attribText = trim($match[1][0]);
+            $before = trim(substr($text, 0, $match[0][1]));
+            if ($attribText !== '') {
+                return [$before, $attribText];
+            }
+        }
+
+        return [trim($text), null];
     }
 
     /**
@@ -580,11 +640,16 @@ abstract class AbstractCaptionSetter
     }
 
     /**
-     * Regex used to find a valid title. Example Label id: text
+     * Regex used to find a valid title. Example: "Table 1: text", "Tabla III. text", "Figura 1.1. text", "Figura 1a. text"
+     * Restricts the ID capture to numeric, compound numeric, Roman numeral, or single-letter identifiers
+     * so missing spaces after the separator (e.g. "Tabla I.Distribución...") never swallow the title.
      */
     protected function getCaptionRegex(): string
     {
-        return '/^(' . implode('|', $this->keywords) . ')\s+([\p{L}\p{N}]+(?:[.\s-][\p{L}\p{N}]+)*)\s*[:.,;—–-]\s*([^.]+)(?:\.\s*)?(.*)?$/iu';
+        $roman = '(?:M{1,4}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})|(?:CM|CD|D?C{1,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})|(?:XC|XL|L?X{1,3})(?:IX|IV|V?I{0,3})|(?:IX|IV|V?I{1,3}))';
+        $idPattern = '(?:(?:[A-Z]\s*[.-]?\s*)?\d+(?:[.-]\d+)*(?:[.-]?[a-zA-Z])?|' . $roman . '(?:[.-]\d+|[a-zA-Z])?|[A-Z])';
+
+        return '/^\s*(' . implode('|', $this->keywords) . ')\s+(' . $idPattern . ')\s*[:.,;—–-]\s*([^.]+)(?:\.\s*)?(.*)?$/iu';
     }
 
     /**

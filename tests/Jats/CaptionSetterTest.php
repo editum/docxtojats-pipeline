@@ -1220,5 +1220,86 @@ XML;
         $this->assertEquals('Tabla 1', $xpath->query('//table-wrap[@id="tbl2"]/label')->item(0)->textContent);
         $this->assertEquals(1, $xpath->query('/article/body/p')->length);
     }
+
+    public function testRomanNumeralWithoutSpaceAfterDotAndInlineNoteAndAttrib(): void
+    {
+        AbstractCaptionSetter::resetTitlePosition();
+
+        // Regression test for docs/test.docx tbl1 when space after "Tabla I." is missing
+        // and title + Nota + Fuente appear in a single paragraph
+        $xml = <<<XML
+<article>
+    <body>
+        <table-wrap id="tbl1">
+            <table><tbody><tr><td>A</td><td>1</td></tr></tbody></table>
+        </table-wrap>
+        <p>Tabla I.Distribución general de las políticas editoriales de las revistas FECYT de Humanidades y Ciencias Sociales. Nota. N = 552 revistas. Categorías del libro de códigos definitivo. Fuente: elaboración propia.</p>
+    </body>
+</article>
+XML;
+
+        $dom = new DOMDocument();
+        $dom->preserveWhiteSpace = false;
+        $dom->loadXML($xml);
+        $xpath = new DOMXPath($dom);
+
+        ($this->tablesCaptionSetter)($xpath, false, false);
+
+        $this->assertEquals('Tabla I', $xpath->query('//table-wrap[@id="tbl1"]/label')->item(0)->textContent);
+        $this->assertEquals(
+            'Distribución general de las políticas editoriales de las revistas FECYT de Humanidades y Ciencias Sociales',
+            $xpath->query('//table-wrap[@id="tbl1"]/caption/title')->item(0)->textContent
+        );
+        $this->assertEquals(0, $xpath->query('//table-wrap[@id="tbl1"]/caption/p')->length);
+        $this->assertEquals(
+            'Nota. N = 552 revistas. Categorías del libro de códigos definitivo.',
+            $xpath->query('//table-wrap[@id="tbl1"]/table-wrap-foot/p')->item(0)->textContent
+        );
+        $this->assertEquals(
+            'Fuente: elaboración propia.',
+            $xpath->query('//table-wrap[@id="tbl1"]/attrib')->item(0)->textContent
+        );
+        $this->assertEquals(0, $xpath->query('/article/body/p')->length);
+    }
+
+    public function testTableWrapGroupSplitsInlineNoteAndAttribFromSingleCaptionParagraph(): void
+    {
+        AbstractCaptionSetter::resetTitlePosition();
+
+        // Regression test for docs/test.docx Tabla III (3 panels + single paragraph with Title + Nota + Fuente)
+        $xml = <<<XML
+<article>
+    <body>
+        <p><bold>Panel A. Licencia y titularidad</bold></p>
+        <table-wrap id="tbl5"><table><tbody><tr><td>A</td></tr></tbody></table></table-wrap>
+        <p><bold>Panel B. Licencia y autoarchivo</bold></p>
+        <table-wrap id="tbl6"><table><tbody><tr><td>B</td></tr></tbody></table></table-wrap>
+        <p>Tabla III. Relaciones entre licencia de publicación y política de autoarchivo. Nota. Las celdas muestran n y porcentaje por fila. Fuente: elaboración propia.</p>
+    </body>
+</article>
+XML;
+
+        $dom = new DOMDocument();
+        $dom->preserveWhiteSpace = false;
+        $dom->loadXML($xml);
+        $xpath = new DOMXPath($dom);
+
+        ($this->tablesCaptionSetter)($xpath, false, false);
+
+        $this->assertEquals('Tabla III', $xpath->query('//table-wrap-group[@id="tbl6"]/label')->item(0)->textContent);
+        $this->assertEquals(
+            'Relaciones entre licencia de publicación y política de autoarchivo',
+            $xpath->query('//table-wrap-group[@id="tbl6"]/caption/title')->item(0)->textContent
+        );
+        $this->assertEquals(0, $xpath->query('//table-wrap-group[@id="tbl6"]/caption/p')->length);
+        $this->assertEquals(
+            'Nota. Las celdas muestran n y porcentaje por fila.',
+            $xpath->query('//table-wrap-group[@id="tbl6"]/table-wrap[@id="tbl6b"]/table-wrap-foot/p')->item(0)->textContent
+        );
+        $this->assertEquals(
+            'Fuente: elaboración propia.',
+            $xpath->query('//table-wrap-group[@id="tbl6"]/table-wrap[@id="tbl6b"]/attrib')->item(0)->textContent
+        );
+    }
 }
 

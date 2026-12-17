@@ -188,7 +188,8 @@ final class TablesCaptionSetter extends AbstractCaptionSetter
                     $precedingInfo['captionParts'],
                     $xpath,
                     $setTitleReference,
-                    $replacements
+                    $replacements,
+                    $metaTarget
                 );
                 foreach ($precedingInfo['precedingNotes'] as $noteParagraphEl) {
                     $this->setNote($xpath, $metaTarget, $noteParagraphEl);
