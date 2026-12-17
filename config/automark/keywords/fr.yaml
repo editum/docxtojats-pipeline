@@ -34,3 +34,8 @@ keywords:
     - note
     - notes
     - sous-titre
+
+  # Utilisé pour détecter les sources / attributions de tableaux et figures
+  attrib:
+    - source
+    - sources

@@ -34,3 +34,8 @@ keywords:
     - hinweis
     - hinweise
     - untertitel
+
+  # Verwendet für Quellenangaben von Tabellen und Figuren
+  attrib:
+    - quelle
+    - quellen

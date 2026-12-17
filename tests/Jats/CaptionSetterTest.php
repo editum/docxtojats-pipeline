@@ -28,9 +28,10 @@ class CaptionSetterTest extends KernelTestCase
         $tableKeywords = $lookupFactory->getTableKeywords();
         $figureKeywords = $lookupFactory->getFigureKeywords();
         $noteKeywords = $lookupFactory->getNoteKeywords();
+        $attribKeywords = $lookupFactory->getAttribKeywords();
 
-        $this->tablesCaptionSetter = new TablesCaptionSetter($tableKeywords, $noteKeywords);
-        $this->figuresCaptionSetter = new FiguresCaptionSetter($figureKeywords, $noteKeywords);
+        $this->tablesCaptionSetter = new TablesCaptionSetter($tableKeywords, $noteKeywords, $attribKeywords);
+        $this->figuresCaptionSetter = new FiguresCaptionSetter($figureKeywords, $noteKeywords, $attribKeywords);
     }
 
     public function testTableWithTitleBeforeAndNoteAfter(): void
@@ -666,6 +667,285 @@ XML;
 
         $this->assertEquals('Tabla 2.3', $xpath->query('//table-wrap/label')->item(0)->textContent);
         $this->assertEquals('Resumen de coeficientes estandarizados', $xpath->query('//table-wrap/caption/title')->item(0)->textContent);
+        $this->assertEquals(0, $xpath->query('/article/body/p')->length);
+    }
+
+    public function testTableWithTitleNoteAndAttribAfter(): void
+    {
+        AbstractCaptionSetter::resetTitlePosition();
+
+        $xml = <<<XML
+<article>
+    <body>
+        <table-wrap id="tbl1">
+            <table><tr><td>1</td></tr></table>
+        </table-wrap>
+        <p>Tabla 1. Resultados del análisis.</p>
+        <p>Nota. Valores expresados en porcentajes.</p>
+        <p>Fuente: Elaboración propia.</p>
+        <p>Párrafo de discusión posterior.</p>
+    </body>
+</article>
+XML;
+
+        $dom = new DOMDocument();
+        $dom->preserveWhiteSpace = false;
+        $dom->loadXML($xml);
+        $xpath = new DOMXPath($dom);
+
+        ($this->tablesCaptionSetter)($xpath, false);
+
+        $this->assertEquals('Tabla 1', $xpath->query('//table-wrap/label')->item(0)->textContent);
+        $this->assertEquals('Resultados del análisis', $xpath->query('//table-wrap/caption/title')->item(0)->textContent);
+        $this->assertEquals('Nota. Valores expresados en porcentajes.', $xpath->query('//table-wrap/table-wrap-foot/p')->item(0)->textContent);
+
+        $attribs = $xpath->query('//table-wrap/attrib');
+        $this->assertEquals(1, $attribs->length);
+        $this->assertEquals('Fuente: Elaboración propia.', $attribs->item(0)->textContent);
+
+        // Only the discussion paragraph remains in body
+        $bodyP = $xpath->query('/article/body/p');
+        $this->assertEquals(1, $bodyP->length);
+        $this->assertEquals('Párrafo de discusión posterior.', $bodyP->item(0)->textContent);
+    }
+
+    public function testTableWithTrailingAttribNoteTitleInReverseOrderMaintainsValidJatsOrder(): void
+    {
+        AbstractCaptionSetter::resetTitlePosition();
+
+        $xml = <<<XML
+<article>
+    <body>
+        <table-wrap id="tbl1">
+            <table><tr><td>1</td></tr></table>
+        </table-wrap>
+        <p>Fuente: INE (2024).</p>
+        <p>Nota: Datos provisionales.</p>
+        <p>Tabla 1: Evolución anual.</p>
+    </body>
+</article>
+XML;
+
+        $dom = new DOMDocument();
+        $dom->preserveWhiteSpace = false;
+        $dom->loadXML($xml);
+        $xpath = new DOMXPath($dom);
+
+        ($this->tablesCaptionSetter)($xpath, false);
+
+        $tableWrap = $xpath->query('//table-wrap')->item(0);
+        $childTagNames = [];
+        foreach ($tableWrap->childNodes as $child) {
+            if ($child->nodeType === XML_ELEMENT_NODE) {
+                $childTagNames[] = $child->nodeName;
+            }
+        }
+
+        $this->assertEquals(['label', 'caption', 'table', 'table-wrap-foot', 'attrib'], $childTagNames);
+        $this->assertEquals('Tabla 1', $xpath->query('//table-wrap/label')->item(0)->textContent);
+        $this->assertEquals('Evolución anual', $xpath->query('//table-wrap/caption/title')->item(0)->textContent);
+        $this->assertEquals('Nota: Datos provisionales.', $xpath->query('//table-wrap/table-wrap-foot/p')->item(0)->textContent);
+        $this->assertEquals('Fuente: INE (2024).', $xpath->query('//table-wrap/attrib')->item(0)->textContent);
+        $this->assertEquals(0, $xpath->query('/article/body/p')->length);
+    }
+
+    public function testFigureWithTrailingNoteAttribAndTitleInAnyOrder(): void
+    {
+        AbstractCaptionSetter::resetTitlePosition();
+
+        $xml = <<<XML
+<article xmlns:xlink="http://www.w3.org/1999/xlink">
+    <body>
+        <fig id="fig1">
+            <graphic xlink:href="img1.png"/>
+        </fig>
+        <p>Nota: Valores normalizados.</p>
+        <p><bold>Fuente:</bold> datos de <italic>elaboración propia</italic>.</p>
+        <p>Figura 1. Distribución geográfica.</p>
+    </body>
+</article>
+XML;
+
+        $dom = new DOMDocument();
+        $dom->preserveWhiteSpace = false;
+        $dom->loadXML($xml);
+        $xpath = new DOMXPath($dom);
+
+        ($this->figuresCaptionSetter)($xpath, false);
+
+        $fig = $xpath->query('//fig')->item(0);
+        $childTagNames = [];
+        foreach ($fig->childNodes as $child) {
+            if ($child->nodeType === XML_ELEMENT_NODE) {
+                $childTagNames[] = $child->nodeName;
+            }
+        }
+
+        $this->assertEquals(['label', 'caption', 'graphic', 'attrib'], $childTagNames);
+        $this->assertEquals('Figura 1', $xpath->query('//fig/label')->item(0)->textContent);
+        $this->assertEquals('Distribución geográfica', $xpath->query('//fig/caption/title')->item(0)->textContent);
+        $this->assertEquals('Nota: Valores normalizados.', $xpath->query('//fig/caption/p')->item(0)->textContent);
+
+        // Verify <attrib> preserves inline markup (<bold>, <italic>)
+        $attrib = $xpath->query('//fig/attrib')->item(0);
+        $this->assertNotNull($attrib);
+        $this->assertEquals('Fuente: datos de elaboración propia.', $attrib->textContent);
+        $this->assertEquals(1, $xpath->query('./bold', $attrib)->length);
+        $this->assertEquals(1, $xpath->query('./italic', $attrib)->length);
+        $this->assertEquals(0, $xpath->query('/article/body/p')->length);
+    }
+
+    public function testDetectionStopsImmediatelyAtFirstNonMatchingParagraph(): void
+    {
+        AbstractCaptionSetter::resetTitlePosition();
+
+        $xml = <<<XML
+<article>
+    <body>
+        <table-wrap id="tbl1">
+            <table><tr><td>1</td></tr></table>
+        </table-wrap>
+        <p>Tabla 1: Datos principales.</p>
+        <p>Este párrafo normal interrumpe la detección.</p>
+        <p>Nota: Esta nota no debe asociarse a la tabla.</p>
+        <p>Fuente: Esta fuente tampoco debe asociarse.</p>
+    </body>
+</article>
+XML;
+
+        $dom = new DOMDocument();
+        $dom->preserveWhiteSpace = false;
+        $dom->loadXML($xml);
+        $xpath = new DOMXPath($dom);
+
+        ($this->tablesCaptionSetter)($xpath, false);
+
+        $this->assertEquals('Tabla 1', $xpath->query('//table-wrap/label')->item(0)->textContent);
+        $this->assertEquals(0, $xpath->query('//table-wrap/table-wrap-foot')->length);
+        $this->assertEquals(0, $xpath->query('//table-wrap/attrib')->length);
+        $this->assertEquals(3, $xpath->query('/article/body/p')->length);
+    }
+
+    public function testAttribIgnoresProseStartingWithSourceWordWithoutPunctuation(): void
+    {
+        AbstractCaptionSetter::resetTitlePosition();
+
+        $xml = <<<XML
+<article>
+    <body>
+        <p>Tabla 1: Resumen.</p>
+        <table-wrap id="tbl1">
+            <table><tr><td>1</td></tr></table>
+        </table-wrap>
+        <p>Fuentes consultadas señalan un incremento significativo.</p>
+    </body>
+</article>
+XML;
+
+        $dom = new DOMDocument();
+        $dom->preserveWhiteSpace = false;
+        $dom->loadXML($xml);
+        $xpath = new DOMXPath($dom);
+
+        ($this->tablesCaptionSetter)($xpath, false);
+
+        $this->assertEquals(0, $xpath->query('//table-wrap/attrib')->length);
+        $this->assertEquals(1, $xpath->query('/article/body/p')->length);
+    }
+
+    public function testMultilingualAttribAndTitleReferenceOption(): void
+    {
+        AbstractCaptionSetter::resetTitlePosition();
+
+        $xml = <<<XML
+<article xmlns:xlink="http://www.w3.org/1999/xlink">
+    <body>
+        <fig id="fig1">
+            <graphic xlink:href="img1.png"/>
+        </fig>
+        <p>Figure 1: Trends over time.</p>
+        <p>Source: World Bank (2024).</p>
+        <p>Note. Data adjusted for inflation.</p>
+    </body>
+</article>
+XML;
+
+        $dom = new DOMDocument();
+        $dom->preserveWhiteSpace = false;
+        $dom->loadXML($xml);
+        $xpath = new DOMXPath($dom);
+
+        ($this->figuresCaptionSetter)($xpath, true);
+
+        $this->assertEquals('Figure 1', $xpath->query('//fig/label')->item(0)->textContent);
+        $this->assertEquals('Note. Data adjusted for inflation.', $xpath->query('//fig/caption/p')->item(0)->textContent);
+        $this->assertEquals('Source: World Bank (2024).', $xpath->query('//fig/attrib')->item(0)->textContent);
+
+        // Only the generated xref paragraph remains in body
+        $this->assertEquals(1, $xpath->query('/article/body/p')->length);
+        $this->assertEquals(1, $xpath->query('/article/body/p/xref[@rid="fig1"]')->length);
+    }
+
+    public function testTableWithExistingLabelAndTrailingAttribAndNote(): void
+    {
+        AbstractCaptionSetter::resetTitlePosition();
+
+        $xml = <<<XML
+<article>
+    <body>
+        <table-wrap id="tbl1">
+            <label>Tabla 1</label>
+            <caption><title>Datos previos</title></caption>
+            <table><tr><td>1</td></tr></table>
+        </table-wrap>
+        <p>Fuente: Elaboración propia.</p>
+        <p>Nota. Detalles adicionales.</p>
+    </body>
+</article>
+XML;
+
+        $dom = new DOMDocument();
+        $dom->preserveWhiteSpace = false;
+        $dom->loadXML($xml);
+        $xpath = new DOMXPath($dom);
+
+        ($this->tablesCaptionSetter)($xpath, true);
+
+        $this->assertEquals('Nota. Detalles adicionales.', $xpath->query('//table-wrap/table-wrap-foot/p')->item(0)->textContent);
+        $this->assertEquals('Fuente: Elaboración propia.', $xpath->query('//table-wrap/attrib')->item(0)->textContent);
+        $this->assertEquals(1, $xpath->query('/article/body/p/xref[@rid="tbl1"]')->length);
+    }
+
+    public function testConsecutiveTablesWithAttribDoNotCrossContaminate(): void
+    {
+        AbstractCaptionSetter::resetTitlePosition();
+
+        $xml = <<<XML
+<article>
+    <body>
+        <p>Tabla 1: Primera tabla.</p>
+        <table-wrap id="tbl1"><table><tr><td>1</td></tr></table></table-wrap>
+        <p>Nota: Nota 1.</p>
+        <p>Fuente: Fuente 1.</p>
+        <p>Tabla 2: Segunda tabla.</p>
+        <table-wrap id="tbl2"><table><tr><td>2</td></tr></table></table-wrap>
+        <p>Fuente: Fuente 2.</p>
+    </body>
+</article>
+XML;
+
+        $dom = new DOMDocument();
+        $dom->preserveWhiteSpace = false;
+        $dom->loadXML($xml);
+        $xpath = new DOMXPath($dom);
+
+        ($this->tablesCaptionSetter)($xpath, false);
+
+        $this->assertEquals('Nota: Nota 1.', $xpath->query('//table-wrap[@id="tbl1"]/table-wrap-foot/p')->item(0)->textContent);
+        $this->assertEquals('Fuente: Fuente 1.', $xpath->query('//table-wrap[@id="tbl1"]/attrib')->item(0)->textContent);
+        $this->assertEquals('Tabla 2', $xpath->query('//table-wrap[@id="tbl2"]/label')->item(0)->textContent);
+        $this->assertEquals(0, $xpath->query('//table-wrap[@id="tbl2"]/table-wrap-foot')->length);
+        $this->assertEquals('Fuente: Fuente 2.', $xpath->query('//table-wrap[@id="tbl2"]/attrib')->item(0)->textContent);
         $this->assertEquals(0, $xpath->query('/article/body/p')->length);
     }
 }

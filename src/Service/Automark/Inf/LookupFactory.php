@@ -92,6 +92,16 @@ final class LookupFactory
         return $this->getKeywords('note');
     }
 
+    /**
+     * Returns an array with all the possible keywords used to detect source attributions.
+     *
+     * @return array<string>
+     */
+    public function getAttribKeywords(): array
+    {
+        return $this->getKeywords('attrib');
+    }
+
 
     // === [Keyword specific categories] ===
 

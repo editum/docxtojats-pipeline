@@ -266,10 +266,17 @@ figcaption.fig-caption strong {
   font-style: italic;
 }
 
-.fig-foot {
+.fig-foot,
+.fig-attrib {
   font-size: 8.5pt;
   text-align: center;
   margin-top: 3pt;
+}
+
+.fig-foot p,
+.fig-attrib p {
+  text-indent: 0;
+  margin: 0;
 }
 
 /* Tables */

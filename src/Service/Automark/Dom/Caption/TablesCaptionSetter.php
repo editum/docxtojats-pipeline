@@ -15,7 +15,12 @@ final class TablesCaptionSetter extends AbstractCaptionSetter
         $footEl = $xpath->query('./table-wrap-foot', $el)->item(0);
         if (!$footEl) {
             $footEl = $el->ownerDocument->createElement('table-wrap-foot');
-            $el->appendChild($footEl);
+            $firstAttrib = $xpath->query('./attrib', $el)->item(0);
+            if ($firstAttrib) {
+                $el->insertBefore($footEl, $firstAttrib);
+            } else {
+                $el->appendChild($footEl);
+            }
         }
         $footEl->appendChild($noteParagraphEl);
     }

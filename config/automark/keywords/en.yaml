@@ -32,3 +32,8 @@ keywords:
     - notes
     - subtitle
     - subtitles
+
+  # Used to detect table and figure source attributions
+  attrib:
+    - source
+    - sources

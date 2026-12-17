@@ -73,9 +73,11 @@ services:
     App\Service\Automark\Dom\Caption\FiguresCaptionSetter:
         $keywords: '@=service("App\\Service\\Automark\\Inf\\LookupFactory").getFigureKeywords()'
         $noteKeywords: '@=service("App\\Service\\Automark\\Inf\\LookupFactory").getNoteKeywords()'
+        $attribKeywords: '@=service("App\\Service\\Automark\\Inf\\LookupFactory").getAttribKeywords()'
     App\Service\Automark\Dom\Caption\TablesCaptionSetter:
         $keywords: '@=service("App\\Service\\Automark\\Inf\\LookupFactory").getTableKeywords()'
         $noteKeywords: '@=service("App\\Service\\Automark\\Inf\\LookupFactory").getNoteKeywords()'
+        $attribKeywords: '@=service("App\\Service\\Automark\\Inf\\LookupFactory").getAttribKeywords()'
 
     App\Service\Automark\Dom\BibliographyGenerator:
         arguments:

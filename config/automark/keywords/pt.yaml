@@ -32,3 +32,8 @@ keywords:
     - notas
     - subtítulo
     - subtitulo
+
+  # Usado para detectar fontes / atribuições de tabelas e figuras
+  attrib:
+    - fonte
+    - fontes

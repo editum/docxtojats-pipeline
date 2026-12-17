@@ -44,6 +44,13 @@
                     <xsl:apply-templates select="caption/p"/>
                 </div>
             </xsl:if>
+
+            <!-- Optional source attribution -->
+            <xsl:if test="attrib">
+                <div class="fig-attrib">
+                    <xsl:apply-templates select="attrib"/>
+                </div>
+            </xsl:if>
         </figure>
     </xsl:template>
 

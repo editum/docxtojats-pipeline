@@ -221,39 +221,41 @@ table tbody tr:first-child td {
 
 /* If first row of tbody acts as header (no thead), add bottom border */
 /* 1. Tablas simples (sin celdas con colspan en la primera fila) */
-table:not(:has(thead)):not(:has(tbody tr:first-child > :is(td, th)[colspan])) tbody tr:first-child > :is(td, th) {
+table:not(:has(thead)):not(:has(tbody tr:first-child > :is(td, th)[colspan])) tbody tr:first-child> :is(td, th) {
   border-bottom: 1px solid #000;
   font-weight: normal;
 }
 
 /* 2. Tablas con cabecera multinivel (con colspan en la primera fila) */
 /* 2a. Regla de agrupación (spanner rule): línea debajo de las celdas con colspan */
-table:not(:has(thead)) tbody tr:first-child > :is(td, th)[colspan] {
+table:not(:has(thead)) tbody tr:first-child> :is(td, th)[colspan] {
   border-bottom: 1px solid #000;
 }
 
 /* 2b. Cierre de cabecera: borde inferior en la 2ª fila y en celdas con rowspan */
-table:not(:has(thead)) tbody tr:first-child:has(> :is(td, th)[colspan]) + tr > :is(td, th),
-table:not(:has(thead)) tbody tr:first-child:has(> :is(td, th)[colspan]) > :is(td, th)[rowspan] {
+table:not(:has(thead)) tbody tr:first-child:has(> :is(td, th)[colspan])+tr> :is(td, th),
+table:not(:has(thead)) tbody tr:first-child:has(> :is(td, th)[colspan])> :is(td, th)[rowspan] {
   border-bottom: 1px solid #000;
 }
 
 /* Estilo opcional: bordes horizontales en todas las filas (style: "line-borders") */
-.table-wrap.line-borders table:has(thead) tbody tr > :is(td, th),
-.table-wrap.line-borders table:not(:has(thead)) tbody tr:not(:first-child) > :is(td, th),
-table.line-borders:has(thead) tbody tr > :is(td, th),
-table.line-borders:not(:has(thead)) tbody tr:not(:first-child) > :is(td, th) {
+.table-wrap.line-borders table:has(thead) tbody tr> :is(td, th),
+.table-wrap.line-borders table:not(:has(thead)) tbody tr:not(:first-child)> :is(td, th),
+table.line-borders:has(thead) tbody tr> :is(td, th),
+table.line-borders:not(:has(thead)) tbody tr:not(:first-child)> :is(td, th) {
   border-bottom: 1px solid #000;
 }
 
 
 
-.table-foot {
+.table-foot,
+.table-attrib {
   font-size: 0.9em;
   margin-top: 0.25em;
 }
 
-.table-foot p {
+.table-foot p,
+.table-attrib p {
   text-indent: 0;
   margin: 0;
 }
@@ -276,13 +278,15 @@ figure {
   text-align: left;
 }
 
-.fig-foot {
+.fig-foot,
+.fig-attrib {
   font-size: 0.9em;
   text-align: left;
   margin-top: 0.5em;
 }
 
-.fig-foot p {
+.fig-foot p,
+.fig-attrib p {
   text-indent: 0;
   margin: 0;
 }
@@ -327,7 +331,7 @@ disp-formula {
   text-indent: 0;
 }
 
-disp-formula > .formula-body {
+disp-formula>.formula-body {
   grid-column: 2;
   justify-self: center;
   text-align: center;
@@ -337,14 +341,14 @@ disp-formula > .formula-body {
   gap: 0.25em;
 }
 
-disp-formula > .formula-body > p {
+disp-formula>.formula-body>p {
   text-indent: 0;
   margin: 0;
   text-align: center !important;
   text-align-last: center !important;
 }
 
-disp-formula > .formula-label {
+disp-formula>.formula-label {
   grid-column: 3;
   justify-self: end;
   padding-left: 1em;

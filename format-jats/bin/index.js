@@ -51000,7 +51000,7 @@ function applyElementOffset($2, $el, rawOffset) {
       return true;
     }
     const cls = String(node.attribs?.class || "").split(/\s+/);
-    return cls.includes("table-wrap") || cls.includes("table-foot") || cls.includes("fig-foot") || cls.includes("notes") || cls.includes("pdf-header") || cls.includes("pdf-footer");
+    return cls.includes("table-wrap") || cls.includes("table-foot") || cls.includes("table-attrib") || cls.includes("fig-foot") || cls.includes("fig-attrib") || cls.includes("notes") || cls.includes("pdf-header") || cls.includes("pdf-footer");
   };
   const walk = (node) => {
     if (!node) return;

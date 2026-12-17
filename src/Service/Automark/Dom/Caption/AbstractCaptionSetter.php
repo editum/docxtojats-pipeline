@@ -30,19 +30,33 @@ abstract class AbstractCaptionSetter
         'untertitel',
     ];
 
+    const DEFAULT_ATTRIB_KEYWORDS = [
+        'fuente',
+        'fuentes',
+        'source',
+        'sources',
+        'fonte',
+        'fontes',
+        'quelle',
+        'quellen',
+    ];
+
     static ?bool $titlePrecedesElement = null;
 
     protected string $elQuery;
     protected string $captionRegex;
     protected string $noteRegex;
+    protected string $attribRegex;
     protected array $keywords;
     protected array $noteKeywords;
+    protected array $attribKeywords;
 
     /**
      * @param array<string> $keywords Keywords used to identify plausible category titles.
      * @param array<string> $noteKeywords Keywords used to identify plausible note/subtitle paragraphs.
+     * @param array<string> $attribKeywords Keywords used to identify plausible source/attribution paragraphs.
      */
-    public function __construct(array $keywords, array $noteKeywords = [])
+    public function __construct(array $keywords, array $noteKeywords = [], array $attribKeywords = [])
     {
         $this->elQuery = static::QUERY_ELEMENT;
         $this->keywords = $keywords;
@@ -54,6 +68,13 @@ abstract class AbstractCaptionSetter
         ));
         $this->noteKeywords = array_values($mergedNoteKeywords);
         $this->noteRegex = $this->getNoteRegex();
+
+        $mergedAttribKeywords = array_unique(array_merge(
+            self::DEFAULT_ATTRIB_KEYWORDS,
+            array_map('mb_strtolower', $attribKeywords)
+        ));
+        $this->attribKeywords = array_values($mergedAttribKeywords);
+        $this->attribRegex = $this->getAttribRegex();
     }
 
     /**
@@ -100,104 +121,41 @@ abstract class AbstractCaptionSetter
         bool $setTitleReference,
         array &$replacements
     ): void {
-        $doc = $el->ownerDocument;
-        $rid = $el->getAttribute('id');
+        $hasCaption = false;
 
-        $captionParts = null;
-        $captionParagraphEl = null;
-
-        $prev1 = $this->getPreviousSiblingElement($el);
-        $prev2 = $prev1 ? $this->getPreviousSiblingElement($prev1) : null;
-        $next1 = $this->getNextSiblingElement($el);
-        $next2 = $next1 ? $this->getNextSiblingElement($next1) : null;
-
-        // Find out if the caption comes in previous or next paragraph
-        if (null === self::$titlePrecedesElement) {
-            if ($captionParts = $this->extractCaption($prev1)) {
-                $captionParagraphEl = $prev1;
-                self::$titlePrecedesElement = true;
-            } elseif ($this->isNoteParagraph($prev1) && ($captionParts = $this->extractCaption($prev2))) {
-                $captionParagraphEl = $prev2;
-                self::$titlePrecedesElement = true;
-            } elseif ($captionParts = $this->extractCaption($next1)) {
-                $captionParagraphEl = $next1;
-                self::$titlePrecedesElement = false;
-            } elseif ($this->isNoteParagraph($next1) && ($captionParts = $this->extractCaption($next2))) {
-                $captionParagraphEl = $next2;
-                self::$titlePrecedesElement = false;
-            }
-        } elseif (self::$titlePrecedesElement) {
-            if ($captionParts = $this->extractCaption($prev1)) {
-                $captionParagraphEl = $prev1;
-            } elseif ($this->isNoteParagraph($prev1) && ($captionParts = $this->extractCaption($prev2))) {
-                $captionParagraphEl = $prev2;
-            } elseif ($captionParts = $this->extractCaption($next1)) {
-                $captionParagraphEl = $next1;
-            } elseif ($this->isNoteParagraph($next1) && ($captionParts = $this->extractCaption($next2))) {
-                $captionParagraphEl = $next2;
-            }
-        } else {
-            if ($captionParts = $this->extractCaption($next1)) {
-                $captionParagraphEl = $next1;
-            } elseif ($this->isNoteParagraph($next1) && ($captionParts = $this->extractCaption($next2))) {
-                $captionParagraphEl = $next2;
-            } elseif ($captionParts = $this->extractCaption($prev1)) {
-                $captionParagraphEl = $prev1;
-            } elseif ($this->isNoteParagraph($prev1) && ($captionParts = $this->extractCaption($prev2))) {
-                $captionParagraphEl = $prev2;
-            }
-        }
-
-        // Collect any preceding note/subtitle paragraphs strictly between caption and element
-        $precedingNotes = [];
-        if ($captionParagraphEl && $this->isPrecedingSibling($captionParagraphEl, $el)) {
-            $curr = $captionParagraphEl->nextSibling;
-            while ($curr && $curr !== $el) {
-                $next = $curr->nextSibling;
-                if ($this->isNoteParagraph($curr)) {
-                    $precedingNotes[] = $curr;
+        // Check for caption before the element first unless titles are known to follow elements
+        if (false !== self::$titlePrecedesElement) {
+            if ($preceding = $this->findPrecedingCaption($el)) {
+                list($captionParagraphEl, $captionParts, $precedingNotes) = $preceding;
+                if (null === self::$titlePrecedesElement) {
+                    self::$titlePrecedesElement = true;
                 }
-                $curr = $next;
+                $this->applyCaption($el, $captionParagraphEl, $captionParts, $xpath, $setTitleReference, $replacements);
+                foreach ($precedingNotes as $noteParagraphEl) {
+                    $this->setNote($xpath, $el, $noteParagraphEl);
+                }
+                $hasCaption = true;
             }
         }
 
-        if ($captionParts && $captionParagraphEl) {
-            list($category, $id, $title, $description) = $captionParts;
+        // Scan contiguous trailing paragraphs (caption, notes, attributions in any order)
+        // and stop as soon as a non-matching sibling is reached
+        $hasCaption = $this->processTrailingElements($xpath, $el, $setTitleReference, $replacements, $hasCaption);
 
-            // Format caption parts
-            $label = $this->formatLabel($category, $id);
-            $title = $this->formatTitle($title);
-            $description = $this->formatDescription($description);
-
-            // Set the caption nodes
-            $this->setCaption($xpath, $el, $label, $title, $description);
-
-            // Add the replacement for the node
-            $xrefNode = $this->createRefNode($doc, $rid, $label);
-            $replacements[$label] = $xrefNode;
-
-            // Remove or replace with reference the caption paragraph
-            if ($setTitleReference) {
-                $xrefNode = clone $xrefNode;
-                $xrefNode->nodeValue = $captionParagraphEl->textContent;
-                $captionParagraphEl->textContent = '';
-                $captionParagraphEl->appendChild($xrefNode);
-            } else {
-                $captionParagraphEl->parentNode->removeChild($captionParagraphEl);
+        // Fallback: if titles usually follow elements but none was found after, check before
+        if (!$hasCaption && false === self::$titlePrecedesElement) {
+            if ($preceding = $this->findPrecedingCaption($el)) {
+                list($captionParagraphEl, $captionParts, $precedingNotes) = $preceding;
+                $this->applyCaption($el, $captionParagraphEl, $captionParts, $xpath, $setTitleReference, $replacements);
+                foreach ($precedingNotes as $noteParagraphEl) {
+                    $this->setNote($xpath, $el, $noteParagraphEl);
+                }
             }
         }
-
-        // Attach any preceding notes identified strictly between title and element
-        foreach ($precedingNotes as $noteParagraphEl) {
-            $this->setNote($xpath, $el, $noteParagraphEl);
-        }
-
-        // Process any following note paragraphs adjacent to the element
-        $this->processFollowingNotes($xpath, $el);
     }
 
     /**
-     * Special case when the figures have already a label.
+     * Special case when the elements have already a label.
      */
     protected function elementWithCaptionSetter(
         DOMElement $el,
@@ -248,14 +206,152 @@ abstract class AbstractCaptionSetter
             }
         }
 
-        // Process any following note paragraphs adjacent to the element
-        $this->processFollowingNotes($xpath, $el);
+        // Process any contiguous trailing note/attribution paragraphs adjacent to the element
+        $this->processTrailingElements($xpath, $el, $setTitleReference, $replacements, true);
+    }
+
+    /**
+     * Finds a caption paragraph preceding the element (and any note paragraphs between them).
+     *
+     * @return ?array{0: DOMElement, 1: array, 2: array<DOMElement>}
+     */
+    protected function findPrecedingCaption(DOMElement $el): ?array
+    {
+        $prev1 = $this->getPreviousSiblingElement($el);
+        $prev2 = $prev1 ? $this->getPreviousSiblingElement($prev1) : null;
+
+        $captionParagraphEl = null;
+        $captionParts = null;
+
+        if ($captionParts = $this->extractCaption($prev1)) {
+            $captionParagraphEl = $prev1;
+        } elseif ($this->isNoteParagraph($prev1) && ($captionParts = $this->extractCaption($prev2))) {
+            $captionParagraphEl = $prev2;
+        }
+
+        if (!$captionParagraphEl || !$captionParts) {
+            return null;
+        }
+
+        $precedingNotes = [];
+        $curr = $captionParagraphEl->nextSibling;
+        while ($curr && $curr !== $el) {
+            $next = $curr->nextSibling;
+            if ($this->isNoteParagraph($curr)) {
+                $precedingNotes[] = $curr;
+            }
+            $curr = $next;
+        }
+
+        return [$captionParagraphEl, $captionParts, $precedingNotes];
+    }
+
+    /**
+     * Applies extracted caption parts to the target element and removes or replaces the source paragraph.
+     */
+    protected function applyCaption(
+        DOMElement $el,
+        DOMElement $captionParagraphEl,
+        array $captionParts,
+        DOMXPath $xpath,
+        bool $setTitleReference,
+        array &$replacements
+    ): void {
+        $doc = $el->ownerDocument;
+        $rid = $el->getAttribute('id');
+
+        list($category, $id, $title, $description) = $captionParts;
+
+        // Format caption parts
+        $label = $this->formatLabel($category, $id);
+        $title = $this->formatTitle($title);
+        $description = $this->formatDescription($description);
+
+        // Set the caption nodes
+        $this->setCaption($xpath, $el, $label, $title, $description);
+
+        // Add the replacement for the node
+        $xrefNode = $this->createRefNode($doc, $rid, $label);
+        $replacements[$label] = $xrefNode;
+
+        // Remove or replace with reference the caption paragraph
+        if ($setTitleReference) {
+            $xrefNode = clone $xrefNode;
+            $xrefNode->nodeValue = $captionParagraphEl->textContent;
+            $captionParagraphEl->textContent = '';
+            $captionParagraphEl->appendChild($xrefNode);
+        } else {
+            $captionParagraphEl->parentNode->removeChild($captionParagraphEl);
+        }
+    }
+
+    /**
+     * Scans contiguous sibling elements immediately following the target element,
+     * attaching caption (if not yet set), notes, and source attributions in any order.
+     * Stops as soon as a sibling does not match any of those prefixes.
+     */
+    protected function processTrailingElements(
+        DOMXPath $xpath,
+        DOMElement $el,
+        bool $setTitleReference,
+        array &$replacements,
+        bool $hasCaption
+    ): bool {
+        $rid = $el->getAttribute('id');
+        $curr = $this->getNextSiblingElement($el, $rid);
+
+        while ($curr) {
+            if (!$hasCaption && ($captionParts = $this->extractCaption($curr))) {
+                $next = $this->getNextSiblingElement($curr, $rid);
+                if (null === self::$titlePrecedesElement) {
+                    self::$titlePrecedesElement = false;
+                }
+                $this->applyCaption($el, $curr, $captionParts, $xpath, $setTitleReference, $replacements);
+                $hasCaption = true;
+                $curr = $next;
+                continue;
+            }
+
+            if ($this->isNoteParagraph($curr)) {
+                $next = $this->getNextSiblingElement($curr, $rid);
+                $this->setNote($xpath, $el, $curr);
+                $curr = $next;
+                continue;
+            }
+
+            if ($this->isAttribParagraph($curr)) {
+                $next = $this->getNextSiblingElement($curr, $rid);
+                $this->setAttrib($xpath, $el, $curr);
+                $curr = $next;
+                continue;
+            }
+
+            break;
+        }
+
+        return $hasCaption;
     }
 
     /**
      * Attaches a note paragraph to the target element (table or figure).
      */
     abstract protected function setNote(DOMXPath $xpath, DOMElement $el, DOMElement $noteParagraphEl): void;
+
+    /**
+     * Converts a source/attribution paragraph into an <attrib> element inside the target element,
+     * preserving inline markup.
+     */
+    protected function setAttrib(DOMXPath $xpath, DOMElement $el, DOMElement $attribParagraphEl): void
+    {
+        $attribEl = $el->ownerDocument->createElement('attrib');
+        while ($attribParagraphEl->firstChild) {
+            $attribEl->appendChild($attribParagraphEl->firstChild);
+        }
+        if ($attribParagraphEl->parentNode) {
+            $attribParagraphEl->parentNode->removeChild($attribParagraphEl);
+        }
+        $el->appendChild($attribEl);
+    }
 
     /**
      * Processes following note paragraphs adjacent to the element (or after its reference)
@@ -393,6 +489,34 @@ abstract class AbstractCaptionSetter
     }
 
     /**
+     * Regex used to find a valid source/attribution paragraph.
+     * Requires a punctuation separator (e.g., "Fuente:", "Source.") to avoid false positives in prose.
+     */
+    protected function getAttribRegex(): string
+    {
+        $escaped = array_map(function ($kw) {
+            return preg_quote($kw, '/');
+        }, $this->attribKeywords);
+
+        return '/^(' . implode('|', $escaped) . ')(?:\s*[:.,;—–-]|\s+(?:\d+|[a-zA-Z*]{1,3})\s*[:.,;—–-])/iu';
+    }
+
+    /**
+     * Checks if a DOM node is a paragraph representing a source attribution.
+     */
+    protected function isAttribParagraph(?DOMNode $el): bool
+    {
+        if (null !== $el
+            && $el->nodeType === XML_ELEMENT_NODE
+            && $el->nodeName === 'p'
+        ) {
+            $text = preg_replace('/^\s+/u', '', $el->textContent);
+            return (bool) preg_match($this->attribRegex, $text);
+        }
+        return false;
+    }
+
+    /**
      * Creates an <xref> element for a given reference ID and label.
      *
      * The resulting node will have the appropriate attributes and label text,
@@ -472,10 +596,19 @@ abstract class AbstractCaptionSetter
     {
         // Write the caption with the title
         if ($title || $description) {
-            if (! $captionEl = $xpath->query('./caption', $el)->item(0)) {
+            $captionEl = $xpath->query('./caption', $el)->item(0);
+            if (! $captionEl) {
                 $captionEl = XmlUtils::prependNewElementTo($el, 'caption');
                 if (! empty($description))
                     XmlUtils::appendNewElementTo($captionEl, 'p', $description);
+            } elseif (! empty($description) && ! $xpath->query('./title', $captionEl)->item(0)) {
+                $descEl = $el->ownerDocument->createElement('p');
+                $descEl->appendChild($el->ownerDocument->createTextNode($description));
+                if ($captionEl->firstChild) {
+                    $captionEl->insertBefore($descEl, $captionEl->firstChild);
+                } else {
+                    $captionEl->appendChild($descEl);
+                }
             }
         }
 
