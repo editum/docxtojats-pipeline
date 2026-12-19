@@ -50956,6 +50956,16 @@ var import_whatwg_mimetype = __toESM(require_mime_type(), 1);
 
 // src/pipeline/pdf-config.ts
 var import_xmldom2 = __toESM(require_dom_parser());
+function computeShortTitle(rawTitle) {
+  const normalized = rawTitle.replace(/\s+/g, " ").trim();
+  if (!normalized) return "";
+  const colonIdx = normalized.indexOf(":");
+  if (colonIdx > 0 && normalized.slice(colonIdx + 1).trim().length > 0) {
+    const before2 = normalized.slice(0, colonIdx).trimEnd();
+    return before2.endsWith(".") ? before2 : `${before2}.`;
+  }
+  return normalized;
+}
 function resolveDynamicText(text3, $2, xmlDoc, extraVars) {
   if (!text3) return text3;
   let resolved = text3;
@@ -50974,6 +50984,19 @@ function resolveDynamicText(text3, $2, xmlDoc, extraVars) {
     const calcNode = $2(`#pdf-calculated-vars div[data-var="${varName}"]`);
     if (calcNode.length > 0) {
       return calcNode.html() || "";
+    }
+    if (varName === "short-title") {
+      let rawTitle = "";
+      if (xmlDoc) {
+        const titles = xmlDoc.getElementsByTagName("article-title");
+        if (titles.length > 0 && titles[0].textContent) {
+          rawTitle = titles[0].textContent;
+        }
+      }
+      if (!rawTitle) {
+        rawTitle = $2(".title-group h1").first().text() || $2("h1").first().text() || "";
+      }
+      return computeShortTitle(rawTitle);
     }
     return match;
   });
