@@ -251,3 +251,20 @@ main.body>section:last-of-type h2 {
 table td {
   padding: 0;
 }
+
+/* APA: las cabeceras de tabla no llevan negrita (incluso si el autor puso <bold> en Word) */
+table th,
+table th strong,
+table th b,
+table thead th,
+table thead td,
+table thead th strong,
+table thead th b,
+table thead td strong,
+table thead td b,
+table:not(:has(thead)) tbody tr:first-child > :is(td, th),
+table:not(:has(thead)) tbody tr:first-child > :is(td, th) :is(strong, b),
+table:not(:has(thead)) tbody tr:first-child:has(> :is(td, th)[colspan]) + tr > :is(td, th),
+table:not(:has(thead)) tbody tr:first-child:has(> :is(td, th)[colspan]) + tr > :is(td, th) :is(strong, b) {
+  font-weight: normal;
+}

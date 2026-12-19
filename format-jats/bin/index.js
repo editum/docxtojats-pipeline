@@ -50956,9 +50956,21 @@ var import_whatwg_mimetype = __toESM(require_mime_type(), 1);
 
 // src/pipeline/pdf-config.ts
 var import_xmldom2 = __toESM(require_dom_parser());
-function resolveDynamicText(text3, $2, xmlDoc) {
+function resolveDynamicText(text3, $2, xmlDoc, extraVars) {
   if (!text3) return text3;
-  let resolved = text3.replace(/#([^#]+)#/g, (match, varName) => {
+  let resolved = text3;
+  if (extraVars) {
+    for (const [varName, val2] of Object.entries(extraVars)) {
+      const escaped = varName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      if (val2) {
+        resolved = resolved.replace(new RegExp(`#${escaped}#`, "g"), val2);
+      } else {
+        resolved = resolved.replace(new RegExp(`[ \\t]+#${escaped}#`, "g"), "");
+        resolved = resolved.replace(new RegExp(`#${escaped}#`, "g"), "");
+      }
+    }
+  }
+  resolved = resolved.replace(/#([^#]+)#/g, (match, varName) => {
     const calcNode = $2(`#pdf-calculated-vars div[data-var="${varName}"]`);
     if (calcNode.length > 0) {
       return calcNode.html() || "";
@@ -51077,11 +51089,14 @@ function applyPdfConfig($2, config, xmlContent = "") {
       }
     }
   }
+  const resolvedIssueTitle = config.issue_title ? (resolveDynamicText(config.issue_title, $2, xmlDoc) || "").trim() : "";
+  const dynamicExtraVars = {
+    "issue-title": resolvedIssueTitle
+  };
   const issueTitleNodes = $2(".issue-title");
   if (issueTitleNodes.length > 0) {
-    const rawIssueTitle = config.issue_title ? resolveDynamicText(config.issue_title, $2, xmlDoc)?.trim() : "";
-    if (rawIssueTitle) {
-      issueTitleNodes.text(` ${rawIssueTitle}`);
+    if (resolvedIssueTitle) {
+      issueTitleNodes.text(` ${resolvedIssueTitle}`);
     } else {
       issueTitleNodes.remove();
     }
@@ -51153,8 +51168,8 @@ function applyPdfConfig($2, config, xmlContent = "") {
   if (config.heading_text !== void 0 || config.heading_text_alt !== void 0) {
     const evenTextRaw = config.heading_text || "";
     const oddTextRaw = config.heading_text_alt !== void 0 && config.heading_text_alt !== "" ? config.heading_text_alt : evenTextRaw;
-    const evenText = resolveDynamicText(evenTextRaw, $2, xmlDoc);
-    const oddText = resolveDynamicText(oddTextRaw, $2, xmlDoc);
+    const evenText = resolveDynamicText(evenTextRaw, $2, xmlDoc, dynamicExtraVars);
+    const oddText = resolveDynamicText(oddTextRaw, $2, xmlDoc, dynamicExtraVars);
     body.prepend(`<div class="pdf-custom-header-odd">${oddText}</div>`);
     body.prepend(`<div class="pdf-custom-header-even">${evenText}</div>`);
     const align = config.heading_align || "center";
@@ -51191,8 +51206,8 @@ function applyPdfConfig($2, config, xmlContent = "") {
   if (config.footer_text !== void 0 || config.footer_text_alt !== void 0) {
     const evenTextRaw = config.footer_text || "";
     const oddTextRaw = config.footer_text_alt !== void 0 && config.footer_text_alt !== "" ? config.footer_text_alt : evenTextRaw;
-    const evenText = resolveDynamicText(evenTextRaw, $2, xmlDoc);
-    const oddText = resolveDynamicText(oddTextRaw, $2, xmlDoc);
+    const evenText = resolveDynamicText(evenTextRaw, $2, xmlDoc, dynamicExtraVars);
+    const oddText = resolveDynamicText(oddTextRaw, $2, xmlDoc, dynamicExtraVars);
     body.prepend(`<div class="pdf-custom-footer-odd">${oddText}</div>`);
     body.prepend(`<div class="pdf-custom-footer-even">${evenText}</div>`);
     const align = config.footer_align || "center";

@@ -3,6 +3,7 @@
   "heading_text_alt": "<article-title>",
   "heading_align": "center",
   "page_num_position": "top-alternate",
+  "footer_text": "<b>anales de psicología [annals of psychology]</b>, #pub-year#, vol. <volume>, nº <issue> #issue-title#",
   "footer_align": "alternate",
   "note-tag": "italic",
   "columns": 1
