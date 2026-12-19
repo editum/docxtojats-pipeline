@@ -278,7 +278,7 @@ table.line-borders:not(:has(thead)) tbody tr:not(:first-child)> :is(td, th) {
 /* Figures — APA Style */
 figure {
   margin: 2em 0;
-  text-align: center;
+  text-align: left;
 }
 
 .fig-label {
