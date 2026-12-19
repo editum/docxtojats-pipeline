@@ -51439,9 +51439,6 @@ function applyPdfConfig($2, config, xmlContent = "") {
         if (opts.float) {
           rules += ` float: ${opts.float} !important; `;
         }
-        if (opts.scale) {
-          rules += ` zoom: ${opts.scale} !important; `;
-        }
         if (opts.landscape) {
           rules += ` page: landscape; break-before: page !important; break-after: page !important; `;
         }
@@ -51452,6 +51449,16 @@ function applyPdfConfig($2, config, xmlContent = "") {
         if (rules) {
           css2 += `
         #${id} {${rules}}
+`;
+        }
+        if (opts.scale !== void 0 && String(opts.scale).trim() !== "") {
+          const scaleStr = String(opts.scale).trim();
+          const numScale = parseFloat(scaleStr);
+          const maxWidthRule = !isNaN(numScale) && numScale > 0 ? ` max-width: ${Number((numScale * 100).toFixed(4))}% !important;` : "";
+          css2 += `
+        #${id} > table, #${id} .table-responsive > table { zoom: ${scaleStr} !important; }
+`;
+          css2 += `        #${id} > img, #${id} > svg, #${id} > picture > img, #${id} figure > img, #${id} figure > svg { zoom: ${scaleStr} !important;${maxWidthRule} }
 `;
         }
       }
