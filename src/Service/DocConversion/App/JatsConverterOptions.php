@@ -35,6 +35,7 @@ final class JatsConverterOptions
     const SET_TABLE_TITLES                  = 'set-tables-titles';
     const REPLACE_TITLES_WITH_REFERENCES    = 'replace-titles-with-references';
     const REMOVE_SECTIONMS                  = 'remove-sections';
+    const APPENDIX_SECTIONS                 = 'appendix-sections';
     const UNGROUP_TABLES                    = 'ungroup-tables';
 
     const K_DESCRIPTION                     = 'description';
@@ -55,6 +56,7 @@ final class JatsConverterOptions
     public ?DOMNode $front                      = null;
     public ?string $frontFile                   = null;
     public array $removeSectionsIds             = [];
+    public array $appendixSectionsIds           = [];
     public array $ungroupTablesIds              = [];
 
     // Automark citations options
@@ -213,6 +215,26 @@ final class JatsConverterOptions
                         throw new InvalidArgumentException($this->getInvalidArgumentMessage(self::REMOVE_SECTIONMS));
                     }
                     $this->removeSectionsIds = $value;
+                },
+            ],
+            self::APPENDIX_SECTIONS => [
+                self::K_DESCRIPTION => 'Top-level section IDs (separated by space) to move into <back><app-group> as appendices.',
+                self::K_SHORTCUT    => null,
+                self::K_DEFAULT     => $this->appendixSectionsIds,
+                self::K_VALUE       => &$this->appendixSectionsIds,
+                self::K_SET         => function($value): void {
+                    if (is_null($value) || empty($value)) {
+                        $value = [];
+                    }
+                    elseif (is_string($value)) {
+                        $value = preg_split('/\s+/', trim($value), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                    }
+                    if (! is_array($value)) {
+                        throw new InvalidArgumentException($this->getInvalidArgumentMessage(self::APPENDIX_SECTIONS));
+                    }
+                    $this->appendixSectionsIds = array_values(array_unique(array_filter(array_map('trim', $value), function ($id) {
+                        return $id !== '';
+                    })));
                 },
             ],
             self::UNGROUP_TABLES => [

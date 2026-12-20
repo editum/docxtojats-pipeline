@@ -18,7 +18,8 @@
 
     <xsl:template
         match="sec/title">
-        <xsl:variable name="level" select="count(ancestor::sec) + 1" />
+        <xsl:variable name="rawLevel" select="count(ancestor::sec | ancestor::app) + 1" />
+        <xsl:variable name="level" select="if ($rawLevel > 6) then 6 else $rawLevel" />
         <xsl:element name="h{$level}">
             <xsl:apply-templates />
         </xsl:element>

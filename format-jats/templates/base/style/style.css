@@ -530,6 +530,20 @@ figure {
   line-height: 1.15;
 }
 
+/* Appendices (<back><app-group><app>) */
+.appendices {
+  margin-top: 1.6em;
+}
+
+.appendix {
+  margin-top: 1.2em;
+}
+
+.appendix > h2.appendix-heading {
+  margin-top: 1.2em;
+  margin-bottom: 0.5em;
+}
+
 
 /* Inline formatting utilities */
 .small-caps {

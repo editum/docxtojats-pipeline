@@ -174,7 +174,8 @@ a[href^="http"],
 }
 
 /* Body Typography */
-main.body p {
+main.body p,
+.appendices p {
   text-indent: 5mm;
   margin-top: 3pt;
   margin-bottom: 0;
@@ -183,7 +184,8 @@ main.body p {
   line-height: 1.15;
 }
 
-main.body h2 {
+main.body h2,
+.appendices h2 {
   font-size: 10pt;
   font-weight: bold;
   text-transform: uppercase;
@@ -197,7 +199,8 @@ main.body > section:first-of-type > h2:first-child {
   margin-top: 12pt;
 }
 
-main.body h3 {
+main.body h3,
+.appendices h3 {
   font-size: 10pt;
   font-weight: bold;
   font-style: normal;
@@ -208,7 +211,8 @@ main.body h3 {
   text-indent: 0;
 }
 
-main.body h4 {
+main.body h4,
+.appendices h4 {
   font-size: 10pt;
   font-weight: bold;
   font-style: italic;
@@ -221,17 +225,21 @@ main.body h4 {
 
 /* Lists */
 main.body ol,
-main.body ul {
+main.body ul,
+.appendices ol,
+.appendices ul {
   margin: 4pt 0 6pt 0;
   padding-left: 11mm;
 }
 
-main.body li {
+main.body li,
+.appendices li {
   margin-bottom: 2pt;
   line-height: 1.15;
 }
 
-main.body li p {
+main.body li p,
+.appendices li p {
   text-indent: 0;
   margin: 0;
 }

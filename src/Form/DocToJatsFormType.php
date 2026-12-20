@@ -60,6 +60,14 @@ class DocToJatsFormType extends AbstractType
                     'placeholder' => 'Sections to remove (separated by space)',
                 ],
             ])
+            ->add(JatsConverterOptions::APPENDIX_SECTIONS, TextType::class, [
+                'label' => 'Appendix sections (optional)',
+                'help' => $this->jatsConverterOptions->getDescription(JatsConverterOptions::APPENDIX_SECTIONS),
+                'required' => false,
+                'attr' => [
+                    'placeholder' => 'Section IDs to move to appendices (separated by space)',
+                ],
+            ])
             ->add(JatsConverterOptions::UNGROUP_TABLES, TextType::class, [
                 'label' => 'Ungroup tables (optional)',
                 'help' => $this->jatsConverterOptions->getDescription(JatsConverterOptions::UNGROUP_TABLES),

@@ -134,6 +134,15 @@ final class JatsConverter
                 $docxToJats->removeSectionsById(...$this->options->removeSectionsIds);
             }
 
+            // STEP 7: move appendix sections into <back><app-group>
+            if (! empty($this->options->appendixSectionsIds)) {
+                $this->logger->debug('Moving sections to <back><app-group>: "'.implode('", "', $this->options->appendixSectionsIds).'"');
+                $docxToJats->moveSectionsToAppendices(
+                    $this->options->appendixSectionsIds,
+                    $this->options->generateScieloMixedCitations
+                );
+            }
+
             // Prepare files, the xml name depends if it will be archived or not
             $files = [];
             $files[$this->options->archive ? $filename.'.xml' : pathinfo($output)['basename']] = $docxToJats->getContents();
