@@ -52027,6 +52027,12 @@ async function build(xmlPath, options = {}) {
     const outDir = options.out ? path6.resolve(options.out) : path6.join(xmlDir, "pub");
     const themeName = options.theme || "base";
     const templatesDir = options.templatesDir ? path6.resolve(options.templatesDir) : path6.resolve(__dirname, "../templates");
+    if (!await fileExists3(path6.resolve(templatesDir, "base"))) {
+      throw new Error(`Templates directory is missing the required "base" theme: ${templatesDir}`);
+    }
+    if (themeName !== "base" && !await fileExists3(path6.resolve(templatesDir, themeName))) {
+      throw new Error(`Theme "${themeName}" not found in templates directory: ${templatesDir}`);
+    }
     const configPaths = await resolveConfigPaths(xmlPath, templatesDir, themeName, options.config);
     if (configPaths.length > 0) {
       logger.info(`Config merge order: ${configPaths.join(" -> ")}`);

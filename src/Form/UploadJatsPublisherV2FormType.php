@@ -38,6 +38,19 @@ class UploadJatsPublisherV2FormType extends AbstractType
                     ]),
                 ],
             ])
+            ->add('themeFile', FileType::class, [
+                'label' => 'Theme Bundle ZIP File',
+                'mapped' => false,
+                'required' => true,
+                'constraints' => [
+                    new CustomAssert\File([
+                        'maxSize' => 25,
+                        'extensions' => [
+                            'zip' => [ 'application/zip', 'application/x-zip', 'application/x-zip-compressed']
+                        ],
+                    ]),
+                ],
+            ])
             ->add('theme', TextType::class, [
                 'label' => 'Theme',
                 'mapped' => false,

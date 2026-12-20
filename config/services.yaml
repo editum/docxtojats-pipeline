@@ -106,12 +106,10 @@ services:
     App\Service\DocConversion\App\JatsPublisher:
         $bin: '%kernel.project_dir%/bin/jats2html-pdf.sh'
 
-    # Bind the format-jats bundle paths to the project dir so JatsPublisherV2
-    # works regardless of the install path (the constructor default points to a
-    # fixed /opt/doc2jats-pipeline that only matches the Docker image).
+    # Bind the format-jats engine path to the project dir (themes are always
+    # supplied per-request via themeFile by jatsPublisher).
     App\Service\DocConversion\App\JatsPublisherV2:
         $scriptPath: '%kernel.project_dir%/format-jats/bin/index.js'
-        $templatesDir: '%kernel.project_dir%/format-jats/templates'
         $nodeBin: '%env(default:default_node_bin:string:NODE_BIN)%'
 
     App\Validator\FileValidator:

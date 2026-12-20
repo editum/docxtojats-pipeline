@@ -262,18 +262,6 @@ class DocumentConverterController extends AbstractController implements LoggerAw
     }
 
     /**
-     * List available format-jats themes and their default config.json values.
-     * @Route("/jatsPublisherV2/themes", name="jatsPublisherV2Themes", methods={"GET"})
-     */
-    public function jatsPublisherV2Themes(\App\Service\DocConversion\App\JatsPublisherV2 $jatsPublisherV2): JsonResponse
-    {
-        return $this->json([
-            'success' => true,
-            'themes' => $jatsPublisherV2->getThemesConfig(),
-        ]);
-    }
-
-    /**
      * Start an asynchronous JatsPublisher V2 job so reverse proxies with tight
      * timeouts (e.g. 30s) never hit 504 Gateway Timeout during PDF rendering.
      *
@@ -297,13 +285,21 @@ class DocumentConverterController extends AbstractController implements LoggerAw
         $jobId = bin2hex(random_bytes(16));
         $jobDir = $jobsBaseDir . DIRECTORY_SEPARATOR . $jobId;
         $workDir = $jobDir . DIRECTORY_SEPARATOR . 'work';
+        $templatesDir = $jobDir . DIRECTORY_SEPARATOR . 'templates';
 
         try {
-            $this->filesystem->mkdir($workDir);
+            $this->filesystem->mkdir([$workDir, $templatesDir]);
 
             /** @var UploadedFile $uploadedFile */
             $uploadedFile = $form->get('inputFile')->getData();
             $this->extractZipSafely($uploadedFile->getPathname(), $workDir);
+
+            /** @var UploadedFile|null $themeFile */
+            $themeFile = $form->get('themeFile')->getData();
+            if (!$themeFile) {
+                throw new \RuntimeException('Missing required themeFile ZIP bundle');
+            }
+            $this->extractZipSafely($themeFile->getPathname(), $templatesDir);
 
             $files = [];
             foreach (scandir($workDir) as $file) {
@@ -319,7 +315,17 @@ class DocumentConverterController extends AbstractController implements LoggerAw
             }
 
             $jatsFile = $files[0];
-            $theme = $form->get('theme')->getData() ?? 'base';
+            $theme = trim((string) ($form->get('theme')->getData() ?? 'base'));
+            if (!preg_match('/^[A-Za-z0-9_-]+$/', $theme)) {
+                throw new \RuntimeException('Invalid theme name');
+            }
+            if (!is_dir($templatesDir . DIRECTORY_SEPARATOR . 'base')) {
+                throw new \RuntimeException('Theme bundle is missing the required "base" directory');
+            }
+            if ($theme !== 'base' && !is_dir($templatesDir . DIRECTORY_SEPARATOR . $theme)) {
+                throw new \RuntimeException(sprintf('Theme "%s" not found in uploaded theme bundle', $theme));
+            }
+
             $format = $form->has('format') ? ($form->get('format')->getData() ?? 'all') : 'all';
             $preview = $form->has('preview') ? (bool) $form->get('preview')->getData() : false;
 
@@ -338,6 +344,7 @@ class DocumentConverterController extends AbstractController implements LoggerAw
             $meta = [
                 'jatsFile' => $jatsFile,
                 'theme' => $theme,
+                'templatesDir' => $templatesDir,
                 'format' => $format,
                 'preview' => $preview,
                 'configPaths' => $configPaths,
@@ -520,21 +527,23 @@ class DocumentConverterController extends AbstractController implements LoggerAw
                 'form' => $form
             ],
             function(UploadedFile $uploadedFile, string $workdir) use ($jatsPublisherV2, $form) :string {
-                // Extract archive to woking dir
-                $inputZip = new \ZipArchive();
-                if ($inputZip->open($uploadedFile->getPathname()) !== true) {
-                    throw new \RuntimeException('Unable to open ZIP file');
+                // Extract article archive safely
+                $this->extractZipSafely($uploadedFile->getPathname(), $workdir);
+
+                // Extract caller-supplied theme bundle safely
+                /** @var UploadedFile|null $themeFile */
+                $themeFile = $form->get('themeFile')->getData();
+                if (!$themeFile) {
+                    throw new \RuntimeException('Missing required themeFile ZIP bundle');
                 }
-                if (!$inputZip->extractTo($workdir)) {
-                    $inputZip->close();
-                    throw new \RuntimeException('Failed to extract ZIP');
-                }
-                $inputZip->close();
+                $templatesDir = $workdir . DIRECTORY_SEPARATOR . '_templates';
+                $this->filesystem->mkdir($templatesDir);
+                $this->extractZipSafely($themeFile->getPathname(), $templatesDir);
 
                 // Search the xml
                 $files = [];
                 foreach (scandir($workdir) as $file) {
-                    if (preg_match('/\.xml$/i', $file)) {
+                    if (preg_match('/\.xml$/i', $file) && is_file($workdir . DIRECTORY_SEPARATOR . $file)) {
                         $files[] = $workdir . DIRECTORY_SEPARATOR . $file;
                     }
                 }
@@ -550,7 +559,17 @@ class DocumentConverterController extends AbstractController implements LoggerAw
                 $jatsFile = $files[0];
 
                 // Get theme, config(s) and format
-                $theme = $form->get('theme')->getData() ?? 'base';
+                $theme = trim((string) ($form->get('theme')->getData() ?? 'base'));
+                if (!preg_match('/^[A-Za-z0-9_-]+$/', $theme)) {
+                    throw new \RuntimeException('Invalid theme name');
+                }
+                if (!is_dir($templatesDir . DIRECTORY_SEPARATOR . 'base')) {
+                    throw new \RuntimeException('Theme bundle is missing the required "base" directory');
+                }
+                if ($theme !== 'base' && !is_dir($templatesDir . DIRECTORY_SEPARATOR . $theme)) {
+                    throw new \RuntimeException(sprintf('Theme "%s" not found in uploaded theme bundle', $theme));
+                }
+
                 $format = $form->has('format') ? ($form->get('format')->getData() ?? 'all') : 'all';
                 $preview = $form->has('preview') ? (bool) $form->get('preview')->getData() : false;
                 $configPaths = [];
@@ -563,8 +582,8 @@ class DocumentConverterController extends AbstractController implements LoggerAw
 
                 $outputDir = $workdir . DIRECTORY_SEPARATOR . 'pubs';
 
-                // Publish V2
-                if (!$jatsPublisherV2($jatsFile, $theme, $configPaths, $outputDir, $format, $preview)) {
+                // Publish V2 using the uploaded theme bundle (never local templates)
+                if (!$jatsPublisherV2($jatsFile, $theme, $configPaths, $outputDir, $format, $preview, $templatesDir)) {
                     throw new \RuntimeException('Failed to convert JATS document');
                 }
 

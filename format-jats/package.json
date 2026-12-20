@@ -9,8 +9,10 @@
   "scripts": {
     "build:app": "npm run build:standalone && npm run build:templates",
     "build:standalone": "esbuild src/cli/index.ts --bundle --platform=node --target=node18 --external:saxon-js --outfile=dist/bin/index.js",
-    "build:templates": "mkdir -p dist && cp -R src/templates dist/ && node scripts/compile-sef.js",
-    "deploy": "sh -c 'TARGET=${1:-../docxtojats-pipeline-github/format-jats}; npm run build:app && rm -rf \"$TARGET\" && mkdir -p \"$TARGET\" && cp -R dist/* \"$TARGET\"/ && cp package.json package-lock.json \"$TARGET\"/ && npm install --omit=dev --prefix \"$TARGET\"' _",
+    "build:templates": "node scripts/deploy.js build-templates",
+    "deploy": "node scripts/deploy.js all",
+    "deploy:engine": "node scripts/deploy.js engine",
+    "deploy:themes": "node scripts/deploy.js themes",
     "test": "vitest run",
     "test:watch": "vitest",
     "dev": "tsc -w"

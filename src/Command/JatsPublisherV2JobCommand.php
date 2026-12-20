@@ -61,6 +61,7 @@ class JatsPublisherV2JobCommand extends Command
         }
 
         $workDir = $jobDir . DIRECTORY_SEPARATOR . 'work';
+        $templatesDir = isset($meta['templatesDir']) ? (string) $meta['templatesDir'] : ($jobDir . DIRECTORY_SEPARATOR . 'templates');
         $outputDir = $workDir . DIRECTORY_SEPARATOR . 'pubs';
 
         try {
@@ -71,7 +72,7 @@ class JatsPublisherV2JobCommand extends Command
             $configPaths = isset($meta['configPaths']) && is_array($meta['configPaths']) ? $meta['configPaths'] : [];
             $outputName = (string) ($meta['outputName'] ?? (basename($jatsFile, '.xml') . '.zip'));
 
-            $ok = ($this->jatsPublisherV2)($jatsFile, $theme, $configPaths, $outputDir, $format, $preview);
+            $ok = ($this->jatsPublisherV2)($jatsFile, $theme, $configPaths, $outputDir, $format, $preview, $templatesDir);
             if (!$ok || !is_dir($outputDir)) {
                 throw new \RuntimeException('Failed to convert JATS document');
             }
@@ -90,8 +91,8 @@ class JatsPublisherV2JobCommand extends Command
                 'finishedAt' => time(),
             ]);
 
-            // Remove intermediate input/output working tree, keeping status.json + output.zip.
-            $this->filesystem->remove($workDir);
+            // Remove intermediate input/output working tree and extracted theme bundle, keeping status.json + output.zip.
+            $this->filesystem->remove([$workDir, $templatesDir]);
 
             return Command::SUCCESS;
         } catch (\Throwable $e) {
@@ -100,7 +101,7 @@ class JatsPublisherV2JobCommand extends Command
                 'error' => trim($e->getMessage()) ?: 'Error converting document.',
                 'finishedAt' => time(),
             ]);
-            $this->filesystem->remove($workDir);
+            $this->filesystem->remove([$workDir, $templatesDir]);
             return Command::FAILURE;
         }
     }
