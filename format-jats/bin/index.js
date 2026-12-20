@@ -20270,18 +20270,18 @@ var require_proxy_agent = __commonJS({
         }
       }
       [kClose]() {
-        const promises = [this[kAgent].close()];
+        const promises2 = [this[kAgent].close()];
         if (this[kClient]) {
-          promises.push(this[kClient].close());
+          promises2.push(this[kClient].close());
         }
-        return Promise.all(promises);
+        return Promise.all(promises2);
       }
       [kDestroy]() {
-        const promises = [this[kAgent].destroy()];
+        const promises2 = [this[kAgent].destroy()];
         if (this[kClient]) {
-          promises.push(this[kClient].destroy());
+          promises2.push(this[kClient].destroy());
         }
-        return Promise.all(promises);
+        return Promise.all(promises2);
       }
     };
     function buildHeaders(headers) {
@@ -36475,6 +36475,32 @@ var import_node_util = require("node:util");
 var path = __toESM(require("node:path"));
 var fs2 = __toESM(require("node:fs"));
 var execAsync = (0, import_node_util.promisify)(import_node_child_process.exec);
+function tryLoadSaxonJS() {
+  try {
+    return require("saxon-js");
+  } catch {
+    return null;
+  }
+}
+function getPrecompiledSefPath(xslPath) {
+  if (!xslPath.endsWith(".xsl")) {
+    return null;
+  }
+  const sefPath = xslPath.replace(/\.xsl$/i, ".sef.json");
+  if (!fs2.existsSync(sefPath)) {
+    return null;
+  }
+  try {
+    const xslMtime = fs2.statSync(xslPath).mtimeMs;
+    const sefMtime = fs2.statSync(sefPath).mtimeMs;
+    if (sefMtime < xslMtime) {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+  return sefPath;
+}
 function getXslt3Bin() {
   const candidates = [
     path.resolve(__dirname, "../../node_modules/xslt3/xslt3.js"),
@@ -36497,6 +36523,28 @@ function getXslt3Bin() {
 }
 async function transformXmlToHtmlFragment(xmlPath, xslPath, outputPath) {
   logger.info(`Transforming XML using XSLT...`);
+  const sefPath = getPrecompiledSefPath(xslPath);
+  if (sefPath) {
+    const SaxonJS = tryLoadSaxonJS();
+    if (SaxonJS) {
+      try {
+        const xmlText = await fs2.promises.readFile(xmlPath, "utf8");
+        const result = SaxonJS.transform(
+          {
+            stylesheetFileName: sefPath,
+            sourceText: xmlText,
+            destination: "serialized"
+          },
+          "sync"
+        );
+        await fs2.promises.writeFile(outputPath, result.principalResult, "utf8");
+        logger.info(`Transformation successful (precompiled SEF).`);
+        return;
+      } catch (error) {
+        logger.warn(`Precompiled SEF failed, falling back to xslt3 CLI: ${error}`);
+      }
+    }
+  }
   const xslt3Bin = getXslt3Bin();
   const command = xslt3Bin.endsWith(".js") ? `node "${xslt3Bin}" -xsl:"${xslPath}" -s:"${xmlPath}" -o:"${outputPath}"` : `npx xslt3 -xsl:"${xslPath}" -s:"${xmlPath}" -o:"${outputPath}"`;
   try {
