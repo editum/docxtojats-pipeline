@@ -51062,6 +51062,70 @@ function resolveDynamicText(text3, $2, xmlDoc, extraVars) {
   }
   return resolved;
 }
+function normalizeColWidth(raw) {
+  if (raw === null || raw === void 0) return null;
+  const s = String(raw).trim();
+  if (!s) return null;
+  if (/^\d+(?:\.\d+)?%$/.test(s)) {
+    const n = parseFloat(s);
+    return n > 0 && n <= 100 ? `${Number(n.toFixed(2))}%` : null;
+  }
+  if (/^\d+(?:\.\d+)?$/.test(s)) {
+    const n = parseFloat(s);
+    return n > 0 && n <= 100 ? `${Number(n.toFixed(2))}%` : null;
+  }
+  return null;
+}
+function countTableVisualColumns($2, $table) {
+  let maxCols = 0;
+  $table.find("tr").each((_, tr) => {
+    const $tr = $2(tr);
+    if ($tr.closest("table")[0] !== $table[0]) return;
+    if ($tr.attr("content-type") === "panel-title") return;
+    let cols = 0;
+    $tr.children("th, td").each((__, cell) => {
+      const span = parseInt(String($2(cell).attr("colspan") || "1"), 10);
+      cols += isNaN(span) || span < 1 ? 1 : span;
+    });
+    if (cols > maxCols) maxCols = cols;
+  });
+  return maxCols;
+}
+function applyColgroupToTable($2, $table, rawWidths) {
+  if (!Array.isArray(rawWidths) || rawWidths.length === 0) return false;
+  const normalized = rawWidths.map(normalizeColWidth);
+  if (!normalized.some((w) => w !== null)) return false;
+  const visualCols = countTableVisualColumns($2, $table);
+  const colCount = Math.max(visualCols, normalized.length);
+  const $colgroup = $2("<colgroup></colgroup>");
+  for (let i = 0; i < colCount; i++) {
+    const $col = $2("<col />");
+    const width = normalized[i] || null;
+    if (width) {
+      $col.attr("style", `width: ${width};`);
+    }
+    $colgroup.append($col);
+  }
+  $table.children("colgroup").remove();
+  $table.prepend($colgroup);
+  $table.addClass("has-custom-col-widths");
+  return true;
+}
+function applyTableColumnWidths($2, $el, opts) {
+  if (!opts.col_widths && !opts.panel_col_widths) return false;
+  const $tables = $el.is("table") ? $el : $el.find("> table, .table-responsive > table");
+  if ($tables.length === 0) return false;
+  let applied = false;
+  $tables.each((idx, tbl) => {
+    const $tbl = $2(tbl);
+    const panelWidths = opts.panel_col_widths && opts.panel_col_widths[String(idx)];
+    const widths = Array.isArray(panelWidths) ? panelWidths : idx === 0 && Array.isArray(opts.col_widths) ? opts.col_widths : null;
+    if (widths && applyColgroupToTable($2, $tbl, widths)) {
+      applied = true;
+    }
+  });
+  return applied;
+}
 function applyElementOffset($2, $el, rawOffset) {
   const steps = parseInt(String(rawOffset), 10);
   if (isNaN(steps) || steps === 0 || $el.length === 0) {
@@ -51147,6 +51211,7 @@ function applyPdfConfig($2, config, xmlContent = "") {
       `);
     }
   }
+  let hasCustomColWidths = false;
   if (config.elements) {
     for (const [id, opts] of Object.entries(config.elements)) {
       if (!opts) continue;
@@ -51155,10 +51220,28 @@ function applyPdfConfig($2, config, xmlContent = "") {
       if (opts.style) {
         $el.addClass(opts.style);
       }
+      if (applyTableColumnWidths($2, $el, opts)) {
+        hasCustomColWidths = true;
+      }
       if (opts.offset !== void 0 && opts.offset !== "") {
         applyElementOffset($2, $el, opts.offset);
       }
     }
+  }
+  if (hasCustomColWidths) {
+    head.append(`
+      <style>
+        table.has-custom-col-widths {
+          table-layout: fixed !important;
+          width: 100% !important;
+        }
+        table.has-custom-col-widths th,
+        table.has-custom-col-widths td {
+          overflow-wrap: break-word;
+          word-wrap: break-word;
+        }
+      </style>
+    `);
   }
   const resolvedIssueTitle = config.issue_title ? (resolveDynamicText(config.issue_title, $2, xmlDoc) || "").trim() : "";
   const dynamicExtraVars = {
