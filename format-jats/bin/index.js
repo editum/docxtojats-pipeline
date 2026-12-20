@@ -51889,19 +51889,24 @@ ${basePrint}
     const unifiedCssName = `${baseName}.css`;
     const unifiedCssPath = path6.join(outDir, unifiedCssName);
     await import_node_fs4.promises.writeFile(unifiedCssPath, cssContent.join("\n\n"));
-    const copyImages = async (srcDir) => {
+    const copyStaticAssets = async (srcDir) => {
       if (await fileExists3(srcDir)) {
         const files = await import_node_fs4.promises.readdir(srcDir);
         for (const file of files) {
-          if (!file.endsWith(".css")) {
-            await import_node_fs4.promises.copyFile(path6.join(srcDir, file), path6.join(outDir, file));
+          if (file.startsWith(".") || file.endsWith(".css")) {
+            continue;
+          }
+          const srcPath = path6.join(srcDir, file);
+          const stat = await import_node_fs4.promises.stat(srcPath);
+          if (stat.isFile()) {
+            await import_node_fs4.promises.copyFile(srcPath, path6.join(outDir, file));
           }
         }
       }
     };
-    await copyImages(path6.resolve(templatesDir, "base/style"));
+    await copyStaticAssets(path6.resolve(templatesDir, "base/style"));
     if (themeName !== "base") {
-      await copyImages(path6.resolve(templatesDir, `${themeName}/style`));
+      await copyStaticAssets(path6.resolve(templatesDir, `${themeName}/style`));
     }
     const generateHtml = options.html || options.all || !options.html && !options.pdf;
     const generatePdf = options.pdf || options.all || !options.html && !options.pdf;

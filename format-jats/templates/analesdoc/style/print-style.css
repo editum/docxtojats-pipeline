@@ -3,7 +3,7 @@
 @page {
   size: A4;
   margin: 32mm 21mm 35mm 21mm;
-  font-family: 'Times New Roman', Times, serif;
+  font-family: 'Tinos', 'Times New Roman', Times, serif;
   font-size: 8pt;
   color: #000000;
 }
@@ -44,7 +44,7 @@ header.front {
 /* Running header & page numbers (8pt Times New Roman, regular, uppercase) */
 @page :left {
   @top-left {
-    font-family: 'Times New Roman', Times, serif;
+    font-family: 'Tinos', 'Times New Roman', Times, serif;
     font-size: 8pt;
     color: #000000;
     vertical-align: bottom;
@@ -55,7 +55,7 @@ header.front {
     padding-bottom: 10mm;
   }
   @top-right {
-    font-family: 'Times New Roman', Times, serif;
+    font-family: 'Tinos', 'Times New Roman', Times, serif;
     font-size: 8pt;
     color: #000000;
     vertical-align: bottom;
@@ -70,7 +70,7 @@ header.front {
 
 @page :right {
   @top-left {
-    font-family: 'Times New Roman', Times, serif;
+    font-family: 'Tinos', 'Times New Roman', Times, serif;
     font-size: 8pt;
     color: #000000;
     vertical-align: bottom;
@@ -81,7 +81,7 @@ header.front {
     padding-bottom: 10mm;
   }
   @top-right {
-    font-family: 'Times New Roman', Times, serif;
+    font-family: 'Tinos', 'Times New Roman', Times, serif;
     font-size: 8pt;
     color: #000000;
     vertical-align: bottom;
@@ -98,7 +98,7 @@ header.front {
 .pdf-custom-header-odd {
   margin: 0 !important;
   padding: 0 !important;
-  font-family: 'Times New Roman', Times, serif !important;
+  font-family: 'Tinos', 'Times New Roman', Times, serif !important;
   font-size: 8pt !important;
   font-style: normal !important;
   color: #000000 !important;
@@ -114,7 +114,7 @@ header.front {
 .pdf-custom-footer-odd {
   margin: 0 !important;
   padding: 0 !important;
-  font-family: 'Times New Roman', Times, serif !important;
+  font-family: 'Tinos', 'Times New Roman', Times, serif !important;
   font-size: 9pt !important;
   font-style: normal !important;
   color: #000000 !important;

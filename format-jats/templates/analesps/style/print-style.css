@@ -2,7 +2,7 @@
 
 @page {
   margin: 25mm 20mm;
-  font-family: 'Garamond', 'Georgia', 'Times New Roman', serif;
+  font-family: 'EB Garamond', 'Garamond', 'Tinos', serif;
   font-size: 8pt;
 }
 
@@ -16,7 +16,7 @@ body {
 @page :left {
   @top-left {
     font-size: 8pt;
-    font-family: 'Garamond', 'Georgia', 'Times New Roman', serif;
+    font-family: 'EB Garamond', 'Garamond', 'Tinos', serif;
     vertical-align: bottom;
     padding-bottom: 4.65mm;
     line-height: normal;
@@ -38,7 +38,7 @@ body {
   }
   @top-right {
     font-size: 8pt;
-    font-family: 'Garamond', 'Georgia', 'Times New Roman', serif;
+    font-family: 'EB Garamond', 'Garamond', 'Tinos', serif;
     vertical-align: bottom;
     padding-bottom: 4.65mm;
     line-height: normal;
@@ -52,7 +52,7 @@ body {
   padding: 0 !important;
   font-style: italic !important;
   font-size: 8pt !important;
-  font-family: 'Garamond', 'Georgia', 'Times New Roman', serif !important;
+  font-family: 'EB Garamond', 'Garamond', 'Tinos', serif !important;
   line-height: normal !important;
 }
 
@@ -62,7 +62,7 @@ body {
   padding: 0 !important;
   font-style: italic !important;
   font-size: 8pt !important;
-  font-family: 'Garamond', 'Georgia', 'Times New Roman', serif !important;
+  font-family: 'EB Garamond', 'Garamond', 'Tinos', serif !important;
   line-height: normal !important;
 }
 
