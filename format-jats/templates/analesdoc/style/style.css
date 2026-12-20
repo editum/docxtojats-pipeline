@@ -31,11 +31,11 @@ h6 {
 a {
   color: #0000ff;
   text-decoration: underline;
-  overflow-wrap: anywhere;
 }
 
-main.body a[href^="http"],
+a[href^="http"],
 .references li.reference a {
+  overflow-wrap: anywhere;
   line-break: anywhere;
 }
 

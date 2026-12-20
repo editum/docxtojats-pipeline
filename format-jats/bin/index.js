@@ -51700,6 +51700,90 @@ function processNotes($2, config) {
   });
 }
 
+// src/pipeline/citations.ts
+var WORD_JOINER = "\u2060";
+function getFirstTextNode(node) {
+  if (!node) return null;
+  if (node.type === "text") return node;
+  if (Array.isArray(node.children)) {
+    for (const child of node.children) {
+      const found = getFirstTextNode(child);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+function getLastTextNode(node) {
+  if (!node) return null;
+  if (node.type === "text") return node;
+  if (Array.isArray(node.children)) {
+    for (let i = node.children.length - 1; i >= 0; i--) {
+      const found = getLastTextNode(node.children[i]);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+function glueInnerParentheses(node) {
+  if (!node) return;
+  if (node.type === "text" && typeof node.data === "string") {
+    let text3 = node.data;
+    text3 = text3.replace(/([(\[])[ \t\r\n]*([^\s\u2060)\]])/g, `$1${WORD_JOINER}$2`);
+    text3 = text3.replace(/([^\s\u2060(\[])[ \t\r\n]*([)\]])/g, `$1${WORD_JOINER}$2`);
+    node.data = text3;
+    return;
+  }
+  if (Array.isArray(node.children)) {
+    for (const child of node.children) {
+      glueInnerParentheses(child);
+    }
+  }
+}
+function normalizeCitationParentheses($2) {
+  $2('a[href^="#"]').each((_, el) => {
+    const $a = $2(el);
+    if ($a.closest(".pdf-calculated-vars, script, style").length > 0) {
+      return;
+    }
+    const firstText = getFirstTextNode(el);
+    const lastText = getLastTextNode(el);
+    if (!firstText && !lastText) {
+      return;
+    }
+    if (firstText && typeof firstText.data === "string" && /^\s+/.test(firstText.data)) {
+      firstText.data = firstText.data.replace(/^\s+/, "");
+      const prev3 = el.prev;
+      if (prev3 && prev3.type === "text" && typeof prev3.data === "string") {
+        if (prev3.data.length > 0 && !/[\s(\[{«“"'\u2060]$/.test(prev3.data)) {
+          prev3.data += " ";
+        }
+      }
+    }
+    if (lastText && typeof lastText.data === "string" && /\s+$/.test(lastText.data)) {
+      lastText.data = lastText.data.replace(/\s+$/, "");
+      const next3 = el.next;
+      if (next3 && next3.type === "text" && typeof next3.data === "string") {
+        if (next3.data.length > 0 && !/^[\s)\]}»”"',.;:?!\u2060]/.test(next3.data)) {
+          next3.data = " " + next3.data;
+        }
+      }
+    }
+    const prev2 = el.prev;
+    if (prev2 && prev2.type === "text" && typeof prev2.data === "string") {
+      if (!prev2.data.endsWith(WORD_JOINER) && /([(\[])\s*$/.test(prev2.data)) {
+        prev2.data = prev2.data.replace(/([(\[])\s*$/, `$1${WORD_JOINER}`);
+      }
+    }
+    const next2 = el.next;
+    if (next2 && next2.type === "text" && typeof next2.data === "string") {
+      if (!next2.data.startsWith(WORD_JOINER) && /^\s*([)\]])/.test(next2.data)) {
+        next2.data = next2.data.replace(/^\s*([)\]])/, `${WORD_JOINER}$1`);
+      }
+    }
+    glueInnerParentheses(el);
+  });
+}
+
 // src/pipeline/config.ts
 var path2 = __toESM(require("node:path"));
 var import_node_fs2 = require("node:fs");
@@ -51824,6 +51908,7 @@ async function processHtml(fragmentPath, shellPath, outputPath, assetManager, op
   injectTarget.append(fragmentHtml);
   applyPdfConfig($2, config, xmlContent);
   processNotes($2, config);
+  normalizeCitationParentheses($2);
   const images = $2("img");
   for (let i = 0; i < images.length; i++) {
     const img = $2(images[i]);
