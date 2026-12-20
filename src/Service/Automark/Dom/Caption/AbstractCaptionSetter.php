@@ -171,7 +171,8 @@ abstract class AbstractCaptionSetter
         $title = null;
 
         if ($titleEl = $xpath->query('./caption/title', $el)->item(0)) {
-            $title = $titleEl->textContent;
+            $this->stripLeadingTitleSeparator($titleEl);
+            $title = trim($titleEl->textContent);
         } elseif ($captionParts = $this->extractCaption($labelEl)) {
             // Normalize the label when there is no title
 
@@ -208,6 +209,28 @@ abstract class AbstractCaptionSetter
 
         // Process any contiguous trailing note/attribution paragraphs adjacent to the element
         $this->processTrailingElements($xpath, $el, $setTitleReference, $replacements, true);
+    }
+
+    /**
+     * Strips stray leading separator punctuation (e.g. ". ", ": ", "— ") from an
+     * existing caption <title> element while preserving any inline markup children.
+     */
+    protected function stripLeadingTitleSeparator(DOMElement $titleEl): void
+    {
+        $child = $titleEl->firstChild;
+        while ($child && $child->nodeType === XML_TEXT_NODE) {
+            $next = $child->nextSibling;
+            $cleaned = preg_replace('/^[\s.:;—–-]+/u', '', $child->nodeValue);
+            if ($cleaned === '') {
+                $titleEl->removeChild($child);
+                $child = $next;
+                continue;
+            }
+            if ($cleaned !== $child->nodeValue) {
+                $child->nodeValue = $cleaned;
+            }
+            break;
+        }
     }
 
     /**

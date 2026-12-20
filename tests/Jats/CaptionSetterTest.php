@@ -1301,5 +1301,54 @@ XML;
             $xpath->query('//table-wrap-group[@id="tbl6"]/table-wrap[@id="tbl6b"]/attrib')->item(0)->textContent
         );
     }
+
+    public function testExistingCaptionTitleStripsLeadingSeparatorPunctuationWhilePreservingInlineMarkup(): void
+    {
+        AbstractCaptionSetter::resetTitlePosition();
+
+        $xml = <<<XML
+<article xmlns:xlink="http://www.w3.org/1999/xlink">
+    <body>
+        <fig id="fig1">
+            <label>Figure 1</label>
+            <caption>
+                <title>. Information function for <italic>WHO-5</italic> test scores</title>
+            </caption>
+            <graphic xlink:href="img1.png"/>
+        </fig>
+        <table-wrap id="tbl1">
+            <label>Table 1</label>
+            <caption>
+                <title>. IRT models fit tested for WHO-5.</title>
+            </caption>
+            <table><tbody><tr><td>A</td></tr></tbody></table>
+        </table-wrap>
+    </body>
+</article>
+XML;
+
+        $dom = new DOMDocument();
+        $dom->preserveWhiteSpace = false;
+        $dom->loadXML($xml);
+        $xpath = new DOMXPath($dom);
+
+        ($this->figuresCaptionSetter)($xpath, true);
+        ($this->tablesCaptionSetter)($xpath, true);
+
+        $figTitle = $xpath->query('//fig[@id="fig1"]/caption/title')->item(0);
+        $this->assertEquals('Information function for WHO-5 test scores', $figTitle->textContent);
+        $this->assertEquals(1, $xpath->query('./italic', $figTitle)->length);
+        $this->assertEquals(
+            'Figure 1: Information function for WHO-5 test scores',
+            $xpath->query('//p/xref[@rid="fig1"]')->item(0)->textContent
+        );
+
+        $tblTitle = $xpath->query('//table-wrap[@id="tbl1"]/caption/title')->item(0);
+        $this->assertEquals('IRT models fit tested for WHO-5.', $tblTitle->textContent);
+        $this->assertEquals(
+            'Table 1: IRT models fit tested for WHO-5.',
+            $xpath->query('//p/xref[@rid="tbl1"]')->item(0)->textContent
+        );
+    }
 }
 
