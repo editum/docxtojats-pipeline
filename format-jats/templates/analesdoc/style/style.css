@@ -240,6 +240,7 @@ main.body li p {
 figure {
   margin: 10pt 0 12pt 0;
   text-align: center;
+  --fig-caption-font-size: 8.5pt;
 }
 
 figure img {
@@ -251,7 +252,7 @@ figure img {
 
 figcaption.fig-caption {
   font-family: Arial, Helvetica, sans-serif;
-  font-size: 8.5pt;
+  font-size: var(--fig-caption-font-size);
   font-style: italic;
   text-align: center;
   text-indent: 0;
@@ -268,7 +269,6 @@ figcaption.fig-caption strong {
 
 .fig-foot,
 .fig-attrib {
-  font-size: 8.5pt;
   text-align: center;
   margin-top: 3pt;
 }
@@ -282,6 +282,7 @@ figcaption.fig-caption strong {
 /* Tables: full 1px black grid borders, bold header row, single inline italic caption below */
 .table-wrap {
   margin: 12pt 0;
+  --table-caption-font-size: 9pt;
 }
 
 .table-wrap table {
@@ -317,7 +318,7 @@ figcaption.fig-caption strong {
 }
 
 .table-wrap .table-caption {
-  font-size: 9pt;
+  font-size: var(--table-caption-font-size);
   font-style: italic;
   line-height: 1.25;
   text-indent: 0;

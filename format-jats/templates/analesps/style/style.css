@@ -241,10 +241,9 @@ main.body>section:last-of-type h2 {
   margin-left: 0;
 }
 
-/* Reducir el tamaño de las descripciones de figuras y tablas (cursivas) */
-.fig-caption,
-.table-caption {
-  font-size: 0.9em;
+/* Reducir el tamaño de las descripciones de figuras y tablas (las notas heredan automáticamente 1pt menos desde base) */
+:root {
+  --caption-font-size: 0.9em;
 }
 
 /* Tablas compactas — Sin padding en td */

@@ -177,6 +177,7 @@ p {
 /* Tables — APA Style */
 .table-wrap {
   margin: 2em 0;
+  --table-caption-font-size: var(--caption-font-size, 1em);
 }
 
 .table-label {
@@ -187,6 +188,7 @@ p {
 .table-caption {
   margin: 0;
   text-indent: 0;
+  font-size: var(--table-caption-font-size);
 }
 
 .table-responsive + .table-label,
@@ -265,7 +267,7 @@ table.line-borders:not(:has(thead)) tbody tr:not(:first-child)> :is(td, th) {
 
 .table-foot,
 .table-attrib {
-  font-size: 0.9em;
+  font-size: calc(var(--table-caption-font-size) - 1pt);
   margin-top: 0.25em;
 }
 
@@ -279,6 +281,7 @@ table.line-borders:not(:has(thead)) tbody tr:not(:first-child)> :is(td, th) {
 figure {
   margin: 2em 0;
   text-align: left;
+  --fig-caption-font-size: var(--caption-font-size, 1em);
 }
 
 .fig-label {
@@ -291,11 +294,12 @@ figure {
   margin: 0;
   text-indent: 0;
   text-align: left;
+  font-size: var(--fig-caption-font-size);
 }
 
 .fig-foot,
 .fig-attrib {
-  font-size: 0.9em;
+  font-size: calc(var(--fig-caption-font-size) - 1pt);
   text-align: left;
   margin-top: 0.5em;
 }
