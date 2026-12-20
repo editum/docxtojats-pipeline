@@ -51795,7 +51795,7 @@ function mergePdfConfigs(...configs) {
       continue;
     }
     for (const [key, value] of Object.entries(cfg)) {
-      if (value === void 0) {
+      if (value === void 0 || key === "name" || key === "theme") {
         continue;
       }
       if (key === "elements" && value && typeof value === "object" && !Array.isArray(value)) {
