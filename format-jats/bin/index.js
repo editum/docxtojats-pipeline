@@ -51305,7 +51305,27 @@ function applyPdfConfig($2, config, xmlContent = "") {
   }
   applyCaptionPositions($2, config);
   if (isNonPrintTarget) {
-    let screenElementCss = "";
+    let screenCss = "";
+    const htmlCols = isHtmlScreenTarget && config.columns !== void 0 ? parseInt(String(config.columns), 10) : 0;
+    if (isHtmlScreenTarget && !isNaN(htmlCols) && htmlCols > 1) {
+      screenCss += `
+      body {
+        max-width: 1080px;
+      }
+      main.body, footer.back, section.back {
+        column-count: ${htmlCols};
+        column-gap: 2.2rem;
+      }
+      figure, .table-wrap, .table-wrap-group {
+        column-span: all;
+      }
+      @media (max-width: 720px) {
+        main.body, footer.back, section.back {
+          column-count: 1;
+        }
+      }
+`;
+    }
     if (config.elements) {
       for (const [id, opts] of Object.entries(config.elements)) {
         if (!opts || opts.scale === void 0 || String(opts.scale).trim() === "") {
@@ -51315,34 +51335,35 @@ function applyPdfConfig($2, config, xmlContent = "") {
         const numScale = parseFloat(scaleStr);
         const pct = !isNaN(numScale) && numScale > 0 ? Number((numScale * 100).toFixed(4)) : null;
         if (isEpubTarget) {
-          screenElementCss += `
+          screenCss += `
       #${id} > table, #${id} .table-responsive > table { font-size: ${scaleStr}em !important; }
 `;
           if (pct !== null) {
-            screenElementCss += `      #${id} > img, #${id} > svg, #${id} > picture > img, #${id} figure > img, #${id} figure > svg { width: ${pct}% !important; max-width: ${pct}% !important; height: auto !important; }
+            screenCss += `      #${id} > img, #${id} > svg, #${id} > picture > img, #${id} figure > img, #${id} figure > svg { width: ${pct}% !important; max-width: ${pct}% !important; height: auto !important; }
 `;
           }
         } else {
           const maxWidthRule = pct !== null ? ` max-width: ${pct}% !important;` : "";
-          screenElementCss += `
+          screenCss += `
       #${id} > table, #${id} .table-responsive > table { zoom: ${scaleStr} !important; }
 `;
-          screenElementCss += `      #${id} > img, #${id} > svg, #${id} > picture > img, #${id} figure > img, #${id} figure > svg { zoom: ${scaleStr} !important;${maxWidthRule} }
+          screenCss += `      #${id} > img, #${id} > svg, #${id} > picture > img, #${id} figure > img, #${id} figure > svg { zoom: ${scaleStr} !important;${maxWidthRule} }
 `;
         }
       }
     }
-    if (screenElementCss) {
+    if (screenCss) {
       head.append(`
-    <style>${screenElementCss}    </style>
+    <style>${screenCss}    </style>
   `);
     }
     return;
   }
+  const pdfCols = config.columns !== void 0 ? parseInt(String(config.columns), 10) : 0;
   const hasCustomHeaders = !!(config.heading_text || config.heading_text_alt || config.heading_align);
   const hasCustomFooters = !!(config.footer_text || config.footer_text_alt || config.footer_align);
   const hasCustomPageNum = !!config.page_num_position;
-  const hasCustomColumns = config.columns !== void 0 && config.columns > 1;
+  const hasCustomColumns = !isNaN(pdfCols) && pdfCols > 1;
   const hasCustomElementPrintStyles = !!(config.elements && Object.values(config.elements).some(
     (opts) => opts && (opts.columns !== void 0 || opts.float !== void 0 || opts.scale !== void 0 || opts.landscape !== void 0 || opts.rotate !== void 0)
   ));
@@ -51543,9 +51564,9 @@ function applyPdfConfig($2, config, xmlContent = "") {
           @top-left { content: none; width: auto; vertical-align: bottom; padding-bottom: 2mm; }
           @top-center { content: none; width: auto; vertical-align: bottom; padding-bottom: 2mm; }
           @top-right { content: none; width: auto; vertical-align: bottom; padding-bottom: 2mm; }
-          @bottom-left { content: none; width: auto; vertical-align: top; padding-top: 2mm; }
-          @bottom-center { content: none; width: auto; vertical-align: top; padding-top: 2mm; }
-          @bottom-right { content: none; width: auto; vertical-align: top; padding-top: 2mm; }
+          @bottom-left { content: none; width: auto; vertical-align: top; padding-top: ${hasCustomColumns ? "6mm" : "2mm"}; }
+          @bottom-center { content: none; width: auto; vertical-align: top; padding-top: ${hasCustomColumns ? "6mm" : "2mm"}; }
+          @bottom-right { content: none; width: auto; vertical-align: top; padding-top: ${hasCustomColumns ? "6mm" : "2mm"}; }
         }
 
         @page :left {
@@ -51570,9 +51591,9 @@ function applyPdfConfig($2, config, xmlContent = "") {
           @bottom-right { content: none; }`}
         }
 
-        ${config.columns && config.columns > 1 ? `
+        ${hasCustomColumns ? `
         main.body, footer.back, section.back {
-          column-count: ${config.columns};
+          column-count: ${pdfCols};
           column-gap: 8mm;
           font-size: 0.8em;
         }
@@ -51581,7 +51602,7 @@ function applyPdfConfig($2, config, xmlContent = "") {
           margin-top: 2mm; /* Separar el pie de p\xE1gina del texto para evitar superposiciones por el sangrado de las columnas */
         }
 
-        figure, .table-wrap {
+        figure, .table-wrap, .table-wrap-group {
           column-span: all;
         }
         ` : ""}
@@ -51913,6 +51934,11 @@ function resolveHtmlRenderConfig(config) {
     resolved.issue_cover = htmlBlock.issue_cover;
   } else if (config.issue_cover !== void 0) {
     resolved.issue_cover = config.issue_cover;
+  }
+  if (htmlBlock.columns !== void 0) {
+    resolved.columns = htmlBlock.columns;
+  } else if (config.columns !== void 0) {
+    resolved.columns = config.columns;
   }
   if (htmlBlock.table_caption_position !== void 0) {
     resolved.table_caption_position = htmlBlock.table_caption_position;
