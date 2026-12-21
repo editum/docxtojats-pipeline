@@ -51199,7 +51199,8 @@ function applyPdfConfig($2, config, xmlContent = "") {
     } catch (e) {
     }
   }
-  if (config.fpage !== void 0) {
+  const isHtmlScreenTarget = config.render_target === "html";
+  if (!isHtmlScreenTarget && config.fpage !== void 0) {
     const fpage = parseInt(String(config.fpage), 10);
     if (!isNaN(fpage)) {
       head.append(`
@@ -51223,7 +51224,7 @@ function applyPdfConfig($2, config, xmlContent = "") {
       if (applyTableColumnWidths($2, $el, opts)) {
         hasCustomColWidths = true;
       }
-      if (opts.offset !== void 0 && opts.offset !== "") {
+      if (!isHtmlScreenTarget && opts.offset !== void 0 && opts.offset !== "") {
         applyElementOffset($2, $el, opts.offset);
       }
     }
@@ -51301,6 +51302,30 @@ function applyPdfConfig($2, config, xmlContent = "") {
     }
   }
   applyCaptionPositions($2, config);
+  if (isHtmlScreenTarget) {
+    let screenElementCss = "";
+    if (config.elements) {
+      for (const [id, opts] of Object.entries(config.elements)) {
+        if (!opts || opts.scale === void 0 || String(opts.scale).trim() === "") {
+          continue;
+        }
+        const scaleStr = String(opts.scale).trim();
+        const numScale = parseFloat(scaleStr);
+        const maxWidthRule = !isNaN(numScale) && numScale > 0 ? ` max-width: ${Number((numScale * 100).toFixed(4))}% !important;` : "";
+        screenElementCss += `
+      #${id} > table, #${id} .table-responsive > table { zoom: ${scaleStr} !important; }
+`;
+        screenElementCss += `      #${id} > img, #${id} > svg, #${id} > picture > img, #${id} figure > img, #${id} figure > svg { zoom: ${scaleStr} !important;${maxWidthRule} }
+`;
+      }
+    }
+    if (screenElementCss) {
+      head.append(`
+    <style>${screenElementCss}    </style>
+  `);
+    }
+    return;
+  }
   const hasCustomHeaders = !!(config.heading_text || config.heading_text_alt || config.heading_align);
   const hasCustomFooters = !!(config.footer_text || config.footer_text_alt || config.footer_align);
   const hasCustomPageNum = !!config.page_num_position;
@@ -51809,6 +51834,27 @@ function mergePdfConfigs(...configs) {
           }
         }
         result.elements = mergedElements;
+      } else if (key === "html" && value && typeof value === "object" && !Array.isArray(value)) {
+        const mergedHtml = { ...result.html || {} };
+        const srcHtml = value;
+        for (const [hKey, hVal] of Object.entries(srcHtml)) {
+          if (hVal === void 0) continue;
+          if (hKey === "elements" && hVal && typeof hVal === "object" && !Array.isArray(hVal)) {
+            const mergedHtmlElements = { ...mergedHtml.elements || {} };
+            for (const [elId, elOpts] of Object.entries(hVal)) {
+              if (elOpts && typeof elOpts === "object") {
+                mergedHtmlElements[elId] = {
+                  ...mergedHtmlElements[elId] || {},
+                  ...elOpts
+                };
+              }
+            }
+            mergedHtml.elements = mergedHtmlElements;
+          } else {
+            mergedHtml[hKey] = hVal;
+          }
+        }
+        result.html = mergedHtml;
       } else if (key === "note-tag") {
         result["note-tag"] = value;
         delete result.note_tag;
@@ -51821,6 +51867,33 @@ function mergePdfConfigs(...configs) {
     }
   }
   return result;
+}
+function resolveHtmlRenderConfig(config) {
+  const htmlBlock = config.html || {};
+  const resolved = {
+    render_target: "html"
+  };
+  if (config["note-tag"] !== void 0) resolved["note-tag"] = config["note-tag"];
+  if (config.issue_title !== void 0) resolved.issue_title = config.issue_title;
+  if (htmlBlock.issue_cover !== void 0) {
+    resolved.issue_cover = htmlBlock.issue_cover;
+  } else if (config.issue_cover !== void 0) {
+    resolved.issue_cover = config.issue_cover;
+  }
+  if (htmlBlock.table_caption_position !== void 0) {
+    resolved.table_caption_position = htmlBlock.table_caption_position;
+  } else if (config.table_caption_position !== void 0) {
+    resolved.table_caption_position = config.table_caption_position;
+  }
+  if (htmlBlock.figure_caption_position !== void 0) {
+    resolved.figure_caption_position = htmlBlock.figure_caption_position;
+  } else if (config.figure_caption_position !== void 0) {
+    resolved.figure_caption_position = config.figure_caption_position;
+  }
+  if (htmlBlock.elements && Object.keys(htmlBlock.elements).length > 0) {
+    resolved.elements = htmlBlock.elements;
+  }
+  return resolved;
 }
 async function resolveConfigPaths(xmlPath, templatesDir, themeName, explicitConfig) {
   const resolved = [];
@@ -51878,15 +51951,15 @@ async function loadMergedConfig(configPaths) {
 }
 
 // src/pipeline/render-html.ts
-async function processHtml(fragmentPath, shellPath, outputPath, assetManager, options = {}, xmlContent = "") {
+async function processHtml(fragmentPath, shellPath, outputPath, assetManager, options = {}, xmlContent = "", preloadedConfig, cssBaseName) {
   const shellHtml = await import_node_fs3.promises.readFile(shellPath, "utf8");
   const fragmentHtml = await import_node_fs3.promises.readFile(fragmentPath, "utf8");
   const $2 = load(shellHtml);
   const configList = Array.isArray(options.config) ? options.config : options.config ? [options.config] : [];
-  const config = await loadMergedConfig(configList);
+  const config = preloadedConfig ?? await loadMergedConfig(configList);
   const head = $2("head");
   const outDir = path3.dirname(outputPath);
-  const baseName = path3.basename(outputPath, ".html");
+  const baseName = cssBaseName || path3.basename(outputPath, ".html");
   head.append(`<link rel="stylesheet" href="./${baseName}.css">`);
   if (options.customCss) {
     const customCssName = path3.basename(options.customCss);
@@ -52132,11 +52205,29 @@ ${basePrint}
     }
     const generateHtml = options.html || options.all || !options.html && !options.pdf;
     const generatePdf = options.pdf || options.all || !options.html && !options.pdf;
-    await processHtml(fragmentPath, shellPath, htmlPath, assetManager, resolvedOptions, xmlContent);
-    await import_node_fs4.promises.unlink(fragmentPath).catch(() => {
-    });
-    if (options.preview && generateHtml) {
-      const previewContent = `<!DOCTYPE html>
+    const mergedConfig = await loadMergedConfig(configPaths);
+    const hasSeparateHtmlConfig = !!(mergedConfig.html && Object.keys(mergedConfig.html).length > 0);
+    if (generateHtml && generatePdf && (hasSeparateHtmlConfig || mergedConfig.elements && Object.keys(mergedConfig.elements).length > 0)) {
+      const htmlTargetConfig = resolveHtmlRenderConfig(mergedConfig);
+      await processHtml(fragmentPath, shellPath, htmlPath, assetManager, resolvedOptions, xmlContent, htmlTargetConfig, baseName);
+      const printHtmlPath = path6.join(outDir, `${baseName}-print.html`);
+      const pdfTargetConfig = { ...mergedConfig, render_target: "pdf" };
+      await processHtml(fragmentPath, shellPath, printHtmlPath, assetManager, resolvedOptions, xmlContent, pdfTargetConfig, baseName);
+      await import_node_fs4.promises.unlink(fragmentPath).catch(() => {
+      });
+      try {
+        await renderPdf(printHtmlPath, pdfPath);
+      } finally {
+        await import_node_fs4.promises.unlink(printHtmlPath).catch(() => {
+        });
+      }
+    } else {
+      const effectiveConfig = generateHtml && !generatePdf && mergedConfig.render_target === "html" ? resolveHtmlRenderConfig(mergedConfig) : mergedConfig;
+      await processHtml(fragmentPath, shellPath, htmlPath, assetManager, resolvedOptions, xmlContent, effectiveConfig, baseName);
+      await import_node_fs4.promises.unlink(fragmentPath).catch(() => {
+      });
+      if (options.preview && generateHtml) {
+        const previewContent = `<!DOCTYPE html>
 <html>
 <head>
     <meta charset="utf-8">
@@ -52153,16 +52244,17 @@ ${basePrint}
     </script>
 </body>
 </html>`;
-      const previewPath = path6.join(outDir, "preview.html");
-      await import_node_fs4.promises.writeFile(previewPath, previewContent, "utf8");
-      logger.info(`Preview HTML successfully generated at: ${previewPath}`);
-    }
-    if (generatePdf) {
-      await renderPdf(htmlPath, pdfPath);
-    }
-    if (!generateHtml) {
-      await import_node_fs4.promises.unlink(htmlPath).catch(() => {
-      });
+        const previewPath = path6.join(outDir, "preview.html");
+        await import_node_fs4.promises.writeFile(previewPath, previewContent, "utf8");
+        logger.info(`Preview HTML successfully generated at: ${previewPath}`);
+      }
+      if (generatePdf) {
+        await renderPdf(htmlPath, pdfPath);
+      }
+      if (!generateHtml) {
+        await import_node_fs4.promises.unlink(htmlPath).catch(() => {
+        });
+      }
     }
     const duration = ((Date.now() - startTime) / 1e3).toFixed(2);
     logger.info(`Build completed in ${duration}s`);
