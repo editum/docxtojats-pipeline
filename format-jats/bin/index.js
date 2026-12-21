@@ -929,8 +929,8 @@ var require_command = __commonJS({
   "node_modules/commander/lib/command.js"(exports2) {
     var EventEmitter = require("events").EventEmitter;
     var childProcess = require("child_process");
-    var path7 = require("path");
-    var fs7 = require("fs");
+    var path8 = require("path");
+    var fs8 = require("fs");
     var process2 = require("process");
     var { Argument: Argument2, humanReadableArgName } = require_argument();
     var { CommanderError: CommanderError2 } = require_error();
@@ -1753,10 +1753,10 @@ Expecting one of '${allowedValues.join("', '")}'`);
         let launchWithNode = false;
         const sourceExt = [".js", ".ts", ".tsx", ".mjs", ".cjs"];
         function findFile(baseDir, baseName) {
-          const localBin = path7.resolve(baseDir, baseName);
-          if (fs7.existsSync(localBin)) return localBin;
-          if (sourceExt.includes(path7.extname(baseName))) return void 0;
-          const foundExt = sourceExt.find((ext) => fs7.existsSync(`${localBin}${ext}`));
+          const localBin = path8.resolve(baseDir, baseName);
+          if (fs8.existsSync(localBin)) return localBin;
+          if (sourceExt.includes(path8.extname(baseName))) return void 0;
+          const foundExt = sourceExt.find((ext) => fs8.existsSync(`${localBin}${ext}`));
           if (foundExt) return `${localBin}${foundExt}`;
           return void 0;
         }
@@ -1767,23 +1767,23 @@ Expecting one of '${allowedValues.join("', '")}'`);
         if (this._scriptPath) {
           let resolvedScriptPath;
           try {
-            resolvedScriptPath = fs7.realpathSync(this._scriptPath);
+            resolvedScriptPath = fs8.realpathSync(this._scriptPath);
           } catch (err) {
             resolvedScriptPath = this._scriptPath;
           }
-          executableDir = path7.resolve(path7.dirname(resolvedScriptPath), executableDir);
+          executableDir = path8.resolve(path8.dirname(resolvedScriptPath), executableDir);
         }
         if (executableDir) {
           let localFile = findFile(executableDir, executableFile);
           if (!localFile && !subcommand._executableFile && this._scriptPath) {
-            const legacyName = path7.basename(this._scriptPath, path7.extname(this._scriptPath));
+            const legacyName = path8.basename(this._scriptPath, path8.extname(this._scriptPath));
             if (legacyName !== this._name) {
               localFile = findFile(executableDir, `${legacyName}-${subcommand._name}`);
             }
           }
           executableFile = localFile || executableFile;
         }
-        launchWithNode = sourceExt.includes(path7.extname(executableFile));
+        launchWithNode = sourceExt.includes(path8.extname(executableFile));
         let proc;
         if (process2.platform !== "win32") {
           if (launchWithNode) {
@@ -2566,7 +2566,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
        * @return {Command}
        */
       nameFromFilename(filename) {
-        this._name = path7.basename(filename, path7.extname(filename));
+        this._name = path8.basename(filename, path8.extname(filename));
         return this;
       }
       /**
@@ -2580,9 +2580,9 @@ Expecting one of '${allowedValues.join("', '")}'`);
        * @param {string} [path]
        * @return {string|null|Command}
        */
-      executableDir(path8) {
-        if (path8 === void 0) return this._executableDir;
-        this._executableDir = path8;
+      executableDir(path9) {
+        if (path9 === void 0) return this._executableDir;
+        this._executableDir = path9;
         return this;
       }
       /**
@@ -4696,10 +4696,10 @@ var require_dom = __commonJS({
 // node_modules/xmldom/lib/dom-parser.js
 var require_dom_parser = __commonJS({
   "node_modules/xmldom/lib/dom-parser.js"(exports2) {
-    function DOMParser3(options) {
+    function DOMParser4(options) {
       this.options = options || { locator: {} };
     }
-    DOMParser3.prototype.parseFromString = function(source, mimeType) {
+    DOMParser4.prototype.parseFromString = function(source, mimeType) {
       var options = this.options;
       var sax2 = new XMLReader();
       var domBuilder = options.domBuilder || new DOMHandler();
@@ -4892,7 +4892,7 @@ var require_dom_parser = __commonJS({
     var ParseError = sax.ParseError;
     var DOMImplementation = exports2.DOMImplementation = require_dom().DOMImplementation;
     exports2.XMLSerializer = require_dom().XMLSerializer;
-    exports2.DOMParser = DOMParser3;
+    exports2.DOMParser = DOMParser4;
     exports2.__DOMHandler = DOMHandler;
   }
 });
@@ -10529,14 +10529,14 @@ var require_util = __commonJS({
         }
         const port = url.port != null ? url.port : url.protocol === "https:" ? 443 : 80;
         let origin = url.origin != null ? url.origin : `${url.protocol || ""}//${url.hostname || ""}:${port}`;
-        let path7 = url.path != null ? url.path : `${url.pathname || ""}${url.search || ""}`;
+        let path8 = url.path != null ? url.path : `${url.pathname || ""}${url.search || ""}`;
         if (origin[origin.length - 1] === "/") {
           origin = origin.slice(0, origin.length - 1);
         }
-        if (path7 && path7[0] !== "/") {
-          path7 = `/${path7}`;
+        if (path8 && path8[0] !== "/") {
+          path8 = `/${path8}`;
         }
-        return new URL(`${origin}${path7}`);
+        return new URL(`${origin}${path8}`);
       }
       if (!isHttpOrHttpsPrefixed(url.origin || url.protocol)) {
         throw new InvalidArgumentError2("Invalid URL protocol: the URL must start with `http:` or `https:`.");
@@ -11371,9 +11371,9 @@ var require_diagnostics = __commonJS({
         "undici:client:sendHeaders",
         (evt) => {
           const {
-            request: { method, path: path7, origin }
+            request: { method, path: path8, origin }
           } = evt;
-          debugLog("sending request to %s %s%s", method, origin, path7);
+          debugLog("sending request to %s %s%s", method, origin, path8);
         }
       );
     }
@@ -11391,14 +11391,14 @@ var require_diagnostics = __commonJS({
         "undici:request:headers",
         (evt) => {
           const {
-            request: { method, path: path7, origin },
+            request: { method, path: path8, origin },
             response: { statusCode }
           } = evt;
           debugLog(
             "received response to %s %s%s - HTTP %d",
             method,
             origin,
-            path7,
+            path8,
             statusCode
           );
         }
@@ -11407,23 +11407,23 @@ var require_diagnostics = __commonJS({
         "undici:request:trailers",
         (evt) => {
           const {
-            request: { method, path: path7, origin }
+            request: { method, path: path8, origin }
           } = evt;
-          debugLog("trailers received from %s %s%s", method, origin, path7);
+          debugLog("trailers received from %s %s%s", method, origin, path8);
         }
       );
       diagnosticsChannel.subscribe(
         "undici:request:error",
         (evt) => {
           const {
-            request: { method, path: path7, origin },
+            request: { method, path: path8, origin },
             error
           } = evt;
           debugLog(
             "request to %s %s%s errored - %s",
             method,
             origin,
-            path7,
+            path8,
             error.message
           );
         }
@@ -11538,7 +11538,7 @@ var require_request = __commonJS({
     var kHandler = /* @__PURE__ */ Symbol("handler");
     var Request = class {
       constructor(origin, {
-        path: path7,
+        path: path8,
         method,
         body,
         headers,
@@ -11555,11 +11555,11 @@ var require_request = __commonJS({
         maxRedirections,
         typeOfService
       }, handler) {
-        if (typeof path7 !== "string") {
+        if (typeof path8 !== "string") {
           throw new InvalidArgumentError2("path must be a string");
-        } else if (path7[0] !== "/" && !(path7.startsWith("http://") || path7.startsWith("https://")) && method !== "CONNECT") {
+        } else if (path8[0] !== "/" && !(path8.startsWith("http://") || path8.startsWith("https://")) && method !== "CONNECT") {
           throw new InvalidArgumentError2("path must be an absolute URL or start with a slash");
-        } else if (invalidPathRegex.test(path7)) {
+        } else if (invalidPathRegex.test(path8)) {
           throw new InvalidArgumentError2("invalid request path");
         }
         if (typeof method !== "string") {
@@ -11634,7 +11634,7 @@ var require_request = __commonJS({
         this.completed = false;
         this.aborted = false;
         this.upgrade = upgrade || null;
-        this.path = query ? serializePathWithQuery(path7, query) : path7;
+        this.path = query ? serializePathWithQuery(path8, query) : path8;
         this.origin = origin;
         this.protocol = getProtocolFromUrlString(origin);
         this.idempotent = idempotent == null ? method === "HEAD" || method === "GET" : idempotent;
@@ -14453,7 +14453,7 @@ var require_util2 = __commonJS({
   "node_modules/undici/lib/web/fetch/util.js"(exports2, module2) {
     "use strict";
     var { Transform } = require("node:stream");
-    var zlib = require("node:zlib");
+    var zlib2 = require("node:zlib");
     var { redirectStatusSet, referrerPolicyTokens, badPortsSet } = require_constants3();
     var { getGlobalOrigin } = require_global();
     var { collectAnHTTPQuotedString, parseMIMEType } = require_data_url();
@@ -15056,7 +15056,7 @@ var require_util2 = __commonJS({
             callback();
             return;
           }
-          this._inflateStream = (chunk[0] & 15) === 8 ? zlib.createInflate(this.#zlibOptions) : zlib.createInflateRaw(this.#zlibOptions);
+          this._inflateStream = (chunk[0] & 15) === 8 ? zlib2.createInflate(this.#zlibOptions) : zlib2.createInflateRaw(this.#zlibOptions);
           this._inflateStream.on("data", this.push.bind(this));
           this._inflateStream.on("end", () => this.push(null));
           this._inflateStream.on("error", (err) => this.destroy(err));
@@ -16878,7 +16878,7 @@ var require_client_h1 = __commonJS({
       }
     }
     function writeH1(client, request) {
-      const { method, path: path7, host, upgrade, blocking, reset } = request;
+      const { method, path: path8, host, upgrade, blocking, reset } = request;
       let { body, headers, contentLength } = request;
       const expectsPayload = method === "PUT" || method === "POST" || method === "PATCH" || method === "QUERY" || method === "PROPFIND" || method === "PROPPATCH";
       if (util.isFormDataLike(body)) {
@@ -16954,7 +16954,7 @@ var require_client_h1 = __commonJS({
         socket[kBlocking] = true;
       }
       setTypeOfService(socket, request);
-      let header = `${method} ${path7} HTTP/1.1\r
+      let header = `${method} ${path8} HTTP/1.1\r
 `;
       if (typeof host === "string") {
         header += `host: ${host}\r
@@ -17631,7 +17631,7 @@ var require_client_h2 = __commonJS({
       const headersTimeout = request.headersTimeout ?? client[kHeadersTimeout];
       const bodyTimeout = request.bodyTimeout ?? client[kBodyTimeout];
       const session = client[kHTTP2Session];
-      const { method, path: path7, host, upgrade, expectContinue, signal, protocol, headers: reqHeaders } = request;
+      const { method, path: path8, host, upgrade, expectContinue, signal, protocol, headers: reqHeaders } = request;
       let { body } = request;
       if (upgrade != null && upgrade !== "websocket") {
         util.errorRequest(client, request, new InvalidArgumentError2(`Custom upgrade "${upgrade}" not supported over HTTP/2`));
@@ -17700,7 +17700,7 @@ var require_client_h2 = __commonJS({
           }
           headers[HTTP2_HEADER_METHOD] = "CONNECT";
           headers[HTTP2_HEADER_PROTOCOL] = "websocket";
-          headers[HTTP2_HEADER_PATH] = path7;
+          headers[HTTP2_HEADER_PATH] = path8;
           if (protocol === "ws:" || protocol === "wss:") {
             headers[HTTP2_HEADER_SCHEME] = protocol === "ws:" ? "http" : "https";
           } else {
@@ -17752,7 +17752,7 @@ var require_client_h2 = __commonJS({
         stream.setTimeout(headersTimeout);
         return true;
       }
-      headers[HTTP2_HEADER_PATH] = path7;
+      headers[HTTP2_HEADER_PATH] = path8;
       headers[HTTP2_HEADER_SCHEME] = protocol === "http:" ? "http" : "https";
       const expectsPayload = method === "PUT" || method === "POST" || method === "PATCH";
       if (body && typeof body.read === "function") {
@@ -20108,10 +20108,10 @@ var require_proxy_agent = __commonJS({
         };
         const {
           origin,
-          path: path7 = "/",
+          path: path8 = "/",
           headers = {}
         } = opts;
-        opts.path = origin + path7;
+        opts.path = origin + path8;
         if (!("host" in headers) && !("Host" in headers)) {
           const { host } = new URL(origin);
           headers.host = host;
@@ -22271,20 +22271,20 @@ var require_mock_utils = __commonJS({
       }
       return normalizedQp;
     }
-    function safeUrl(path7) {
-      if (typeof path7 !== "string") {
-        return path7;
+    function safeUrl(path8) {
+      if (typeof path8 !== "string") {
+        return path8;
       }
-      const pathSegments = path7.split("?", 3);
+      const pathSegments = path8.split("?", 3);
       if (pathSegments.length !== 2) {
-        return path7;
+        return path8;
       }
       const qp = new URLSearchParams(pathSegments.pop());
       qp.sort();
       return [...pathSegments, qp.toString()].join("?");
     }
-    function matchKey(mockDispatch2, { path: path7, method, body, headers }) {
-      const pathMatch = matchValue(mockDispatch2.path, path7);
+    function matchKey(mockDispatch2, { path: path8, method, body, headers }) {
+      const pathMatch = matchValue(mockDispatch2.path, path8);
       const methodMatch = matchValue(mockDispatch2.method, method);
       const bodyMatch = typeof mockDispatch2.body !== "undefined" ? matchValue(mockDispatch2.body, body) : true;
       const headersMatch = matchHeaders(mockDispatch2, headers);
@@ -22309,8 +22309,8 @@ var require_mock_utils = __commonJS({
       const basePath = key.query ? serializePathWithQuery(key.path, key.query) : key.path;
       const resolvedPath = typeof basePath === "string" ? safeUrl(basePath) : basePath;
       const resolvedPathWithoutTrailingSlash = removeTrailingSlash(resolvedPath);
-      let matchedMockDispatches = mockDispatches.filter(({ consumed }) => !consumed).filter(({ path: path7, ignoreTrailingSlash }) => {
-        return ignoreTrailingSlash ? matchValue(removeTrailingSlash(safeUrl(path7)), resolvedPathWithoutTrailingSlash) : matchValue(safeUrl(path7), resolvedPath);
+      let matchedMockDispatches = mockDispatches.filter(({ consumed }) => !consumed).filter(({ path: path8, ignoreTrailingSlash }) => {
+        return ignoreTrailingSlash ? matchValue(removeTrailingSlash(safeUrl(path8)), resolvedPathWithoutTrailingSlash) : matchValue(safeUrl(path8), resolvedPath);
       });
       if (matchedMockDispatches.length === 0) {
         throw new MockNotMatchedError(`Mock dispatch not matched for path '${resolvedPath}'`);
@@ -22349,19 +22349,19 @@ var require_mock_utils = __commonJS({
         mockDispatches.splice(index2, 1);
       }
     }
-    function removeTrailingSlash(path7) {
-      while (path7.endsWith("/")) {
-        path7 = path7.slice(0, -1);
+    function removeTrailingSlash(path8) {
+      while (path8.endsWith("/")) {
+        path8 = path8.slice(0, -1);
       }
-      if (path7.length === 0) {
-        path7 = "/";
+      if (path8.length === 0) {
+        path8 = "/";
       }
-      return path7;
+      return path8;
     }
     function buildKey(opts) {
-      const { path: path7, method, body, headers, query } = opts;
+      const { path: path8, method, body, headers, query } = opts;
       return {
-        path: path7,
+        path: path8,
         method,
         body,
         headers,
@@ -23051,10 +23051,10 @@ var require_pending_interceptors_formatter = __commonJS({
       }
       format(pendingInterceptors) {
         const withPrettyHeaders = pendingInterceptors.map(
-          ({ method, path: path7, data: { statusCode }, persist, times, timesInvoked, origin }) => ({
+          ({ method, path: path8, data: { statusCode }, persist, times, timesInvoked, origin }) => ({
             Method: method,
             Origin: origin,
-            Path: path7,
+            Path: path8,
             "Status code": statusCode,
             Persistent: persist ? PERSISTENT : NOT_PERSISTENT,
             Invocations: timesInvoked,
@@ -23136,9 +23136,9 @@ var require_mock_agent = __commonJS({
         const acceptNonStandardSearchParameters = this[kMockAgentAcceptsNonStandardSearchParameters];
         const dispatchOpts = { ...opts };
         if (acceptNonStandardSearchParameters && dispatchOpts.path) {
-          const [path7, searchParams] = dispatchOpts.path.split("?");
+          const [path8, searchParams] = dispatchOpts.path.split("?");
           const normalizedSearchParams = normalizeSearchParams(searchParams, acceptNonStandardSearchParameters);
-          dispatchOpts.path = `${path7}?${normalizedSearchParams}`;
+          dispatchOpts.path = `${path8}?${normalizedSearchParams}`;
         }
         return this[kAgent].dispatch(dispatchOpts, handler);
       }
@@ -23266,8 +23266,8 @@ var require_snapshot_utils = __commonJS({
         match: new Set(matchHeaders.map((header) => caseSensitive ? header : header.toLowerCase()))
       };
     }
-    var crypto2 = runtimeFeatures.has("crypto") ? require("node:crypto") : null;
-    var hashId = crypto2?.hash ? (value) => crypto2.hash("sha256", value, "base64url") : (value) => Buffer.from(value).toString("base64url");
+    var crypto3 = runtimeFeatures.has("crypto") ? require("node:crypto") : null;
+    var hashId = crypto3?.hash ? (value) => crypto3.hash("sha256", value, "base64url") : (value) => Buffer.from(value).toString("base64url");
     function isUndiciHeaders(headers) {
       return Array.isArray(headers) && (headers.length & 1) === 0;
     }
@@ -23539,12 +23539,12 @@ var require_snapshot_recorder = __commonJS({
        * @return {Promise<void>} - Resolves when snapshots are loaded
        */
       async loadSnapshots(filePath) {
-        const path7 = filePath || this.#snapshotPath;
-        if (!path7) {
+        const path8 = filePath || this.#snapshotPath;
+        if (!path8) {
           throw new InvalidArgumentError2("Snapshot path is required");
         }
         try {
-          const data2 = await readFile(resolve7(path7), "utf8");
+          const data2 = await readFile(resolve7(path8), "utf8");
           const parsed = JSON.parse(data2);
           if (Array.isArray(parsed)) {
             this.#snapshots.clear();
@@ -23558,7 +23558,7 @@ var require_snapshot_recorder = __commonJS({
           if (error.code === "ENOENT") {
             this.#snapshots.clear();
           } else {
-            throw new UndiciError(`Failed to load snapshots from ${path7}`, { cause: error });
+            throw new UndiciError(`Failed to load snapshots from ${path8}`, { cause: error });
           }
         }
       }
@@ -23569,11 +23569,11 @@ var require_snapshot_recorder = __commonJS({
        * @returns {Promise<void>} - Resolves when snapshots are saved
        */
       async saveSnapshots(filePath) {
-        const path7 = filePath || this.#snapshotPath;
-        if (!path7) {
+        const path8 = filePath || this.#snapshotPath;
+        if (!path8) {
           throw new InvalidArgumentError2("Snapshot path is required");
         }
-        const resolvedPath = resolve7(path7);
+        const resolvedPath = resolve7(path8);
         await mkdir(dirname5(resolvedPath), { recursive: true });
         const data2 = Array.from(this.#snapshots.entries()).map(([hash, snapshot]) => ({
           hash,
@@ -24214,15 +24214,15 @@ var require_redirect_handler = __commonJS({
           receivedAt: Date.now()
         });
         const { origin, pathname, search } = util.parseURL(new URL(this.location, this.opts.origin && new URL(this.opts.path, this.opts.origin)));
-        const path7 = search ? `${pathname}${search}` : pathname;
-        const redirectUrlString = `${origin}${path7}`;
+        const path8 = search ? `${pathname}${search}` : pathname;
+        const redirectUrlString = `${origin}${path8}`;
         for (const historyUrl of this.history) {
           if (historyUrl.toString() === redirectUrlString) {
             throw new InvalidArgumentError2(`Redirect loop detected. Cannot redirect to ${origin}. This typically happens when using a Client or Pool with cross-origin redirects. Use an Agent for cross-origin redirects.`);
           }
         }
         this.opts.headers = cleanRequestHeaders(this.opts.headers, statusCode === 303, this.opts.origin !== origin);
-        this.opts.path = path7;
+        this.opts.path = path8;
         this.opts.origin = origin;
         this.opts.query = null;
       }
@@ -26039,10 +26039,10 @@ var require_cache_handler = __commonJS({
       }
       return locationUrl.pathname + locationUrl.search;
     }
-    function deleteCachedUri(store, cacheKey, path7) {
+    function deleteCachedUri(store, cacheKey, path8) {
       deleteCachedValue(store, {
         ...cacheKey,
-        path: path7
+        path: path8
       });
       for (let i = 0; i < util.safeHTTPMethods.length; i++) {
         const method = util.safeHTTPMethods[i];
@@ -26050,7 +26050,7 @@ var require_cache_handler = __commonJS({
           deleteCachedValue(store, {
             ...cacheKey,
             method,
-            path: path7
+            path: path8
           });
         }
       }
@@ -26061,9 +26061,9 @@ var require_cache_handler = __commonJS({
       }
       const values = Array.isArray(headerValue) ? headerValue : [headerValue];
       for (let i = 0; i < values.length; i++) {
-        const path7 = getSameOriginPath(cacheKey, values[i]);
-        if (path7 !== void 0) {
-          deleteCachedUri(store, cacheKey, path7);
+        const path8 = getSameOriginPath(cacheKey, values[i]);
+        if (path8 !== void 0) {
+          deleteCachedUri(store, cacheKey, path8);
         }
       }
     }
@@ -30465,10 +30465,10 @@ var require_subresource_integrity = __commonJS({
     var { runtimeFeatures } = require_runtime_features();
     var { asciiLowercase } = require_infra();
     var validSRIHashAlgorithmTokenSet = /* @__PURE__ */ new Map([["sha256", 0], ["sha384", 1], ["sha512", 2]]);
-    var crypto2;
+    var crypto3;
     if (runtimeFeatures.has("crypto")) {
-      crypto2 = require("node:crypto");
-      const cryptoHashes = crypto2.getHashes();
+      crypto3 = require("node:crypto");
+      const cryptoHashes = crypto3.getHashes();
       if (cryptoHashes.length === 0) {
         validSRIHashAlgorithmTokenSet.clear();
       }
@@ -30556,7 +30556,7 @@ var require_subresource_integrity = __commonJS({
       return result;
     }
     var applyAlgorithmToBytes = (algorithm, bytes) => {
-      return crypto2.hash(algorithm, bytes, "base64");
+      return crypto3.hash(algorithm, bytes, "base64");
     };
     function caseSensitiveMatch(actualValue, expectedValue) {
       let actualValueLength = actualValue.length;
@@ -30609,7 +30609,7 @@ var require_fetch = __commonJS({
     } = require_response();
     var { HeadersList } = require_headers();
     var { Request, cloneRequest, getRequestDispatcher, getRequestState } = require_request2();
-    var zlib = require("node:zlib");
+    var zlib2 = require("node:zlib");
     var {
       makePolicyContainer,
       clonePolicyContainer,
@@ -31551,11 +31551,11 @@ var require_fetch = __commonJS({
       function dispatch({ body }) {
         const url = requestCurrentURL(request);
         const agent = fetchParams.controller.dispatcher;
-        const path7 = url.pathname + url.search;
+        const path8 = url.pathname + url.search;
         const hasTrailingQuestionMark = url.search.length === 0 && url.href[url.href.length - url.hash.length - 1] === "?";
         return new Promise((resolve7, reject) => agent.dispatch(
           {
-            path: hasTrailingQuestionMark ? `${path7}?` : path7,
+            path: hasTrailingQuestionMark ? `${path8}?` : path8,
             origin: url.origin,
             method: request.method,
             body: agent.isMockActive ? request.body && (request.body.source || request.body.stream) : body,
@@ -31610,28 +31610,28 @@ var require_fetch = __commonJS({
                 for (let i = codings.length - 1; i >= 0; --i) {
                   const coding = codings[i].trim();
                   if (coding === "x-gzip" || coding === "gzip") {
-                    decoders.push(zlib.createGunzip({
+                    decoders.push(zlib2.createGunzip({
                       // Be less strict when decoding compressed responses, since sometimes
                       // servers send slightly invalid responses that are still accepted
                       // by common browsers.
                       // Always using Z_SYNC_FLUSH is what cURL does.
-                      flush: zlib.constants.Z_SYNC_FLUSH,
-                      finishFlush: zlib.constants.Z_SYNC_FLUSH
+                      flush: zlib2.constants.Z_SYNC_FLUSH,
+                      finishFlush: zlib2.constants.Z_SYNC_FLUSH
                     }));
                   } else if (coding === "deflate") {
                     decoders.push(createInflate({
-                      flush: zlib.constants.Z_SYNC_FLUSH,
-                      finishFlush: zlib.constants.Z_SYNC_FLUSH
+                      flush: zlib2.constants.Z_SYNC_FLUSH,
+                      finishFlush: zlib2.constants.Z_SYNC_FLUSH
                     }));
                   } else if (coding === "br") {
-                    decoders.push(zlib.createBrotliDecompress({
-                      flush: zlib.constants.BROTLI_OPERATION_FLUSH,
-                      finishFlush: zlib.constants.BROTLI_OPERATION_FLUSH
+                    decoders.push(zlib2.createBrotliDecompress({
+                      flush: zlib2.constants.BROTLI_OPERATION_FLUSH,
+                      finishFlush: zlib2.constants.BROTLI_OPERATION_FLUSH
                     }));
                   } else if (coding === "zstd" && hasZstd) {
-                    decoders.push(zlib.createZstdDecompress({
-                      flush: zlib.constants.ZSTD_e_continue,
-                      finishFlush: zlib.constants.ZSTD_e_end
+                    decoders.push(zlib2.createZstdDecompress({
+                      flush: zlib2.constants.ZSTD_e_continue,
+                      finishFlush: zlib2.constants.ZSTD_e_end
                     }));
                   } else {
                     decoders.length = 0;
@@ -32502,9 +32502,9 @@ var require_util4 = __commonJS({
         }
       }
     }
-    function validateCookiePath(path7) {
-      for (let i = 0; i < path7.length; ++i) {
-        const code = path7.charCodeAt(i);
+    function validateCookiePath(path8) {
+      for (let i = 0; i < path8.length; ++i) {
+        const code = path8.charCodeAt(i);
         if (code < 32 || // exclude CTLs (0-31)
         code > 126 || // exclude DEL and non-ascii
         code === 59) {
@@ -33544,7 +33544,7 @@ var require_connection = __commonJS({
     var { WebsocketFrameSend } = require_frame();
     var assert = require("node:assert");
     var { runtimeFeatures } = require_runtime_features();
-    var crypto2 = runtimeFeatures.has("crypto") ? require("node:crypto") : null;
+    var crypto3 = runtimeFeatures.has("crypto") ? require("node:crypto") : null;
     var warningEmitted = false;
     function establishWebSocketConnection(url, protocols, client, handler, options) {
       const requestURL = url;
@@ -33564,7 +33564,7 @@ var require_connection = __commonJS({
         const headersList = getHeadersList(new Headers(options.headers));
         request.headersList = headersList;
       }
-      const keyValue = crypto2.randomBytes(16).toString("base64");
+      const keyValue = crypto3.randomBytes(16).toString("base64");
       request.headersList.append("sec-websocket-key", keyValue, true);
       request.headersList.append("sec-websocket-version", "13", true);
       for (const protocol of protocols) {
@@ -33604,7 +33604,7 @@ var require_connection = __commonJS({
             return;
           }
           const secWSAccept = response.headersList.get("Sec-WebSocket-Accept");
-          const digest = crypto2.hash("sha1", keyValue + uid, "base64");
+          const digest = crypto3.hash("sha1", keyValue + uid, "base64");
           if (secWSAccept !== digest) {
             failHandshake(handler, response, 1002, "Incorrect hash received in Sec-WebSocket-Accept header.");
             return;
@@ -35940,11 +35940,11 @@ var require_undici = __commonJS({
           if (typeof opts.path !== "string") {
             throw new InvalidArgumentError2("invalid opts.path");
           }
-          let path7 = opts.path;
+          let path8 = opts.path;
           if (!opts.path.startsWith("/")) {
-            path7 = `/${path7}`;
+            path8 = `/${path8}`;
           }
-          url = new URL(util.parseOrigin(url).origin + path7);
+          url = new URL(util.parseOrigin(url).origin + path8);
         } else {
           if (!opts) {
             opts = typeof url === "object" ? url : {};
@@ -36414,8 +36414,8 @@ var {
 } = import_index.default;
 
 // src/pipeline/build.ts
-var path6 = __toESM(require("node:path"));
-var import_node_fs4 = require("node:fs");
+var path7 = __toESM(require("node:path"));
+var import_node_fs5 = require("node:fs");
 
 // src/utils/logger.ts
 var logger = {
@@ -51200,7 +51200,9 @@ function applyPdfConfig($2, config, xmlContent = "") {
     }
   }
   const isHtmlScreenTarget = config.render_target === "html";
-  if (!isHtmlScreenTarget && config.fpage !== void 0) {
+  const isEpubTarget = config.render_target === "epub";
+  const isNonPrintTarget = isHtmlScreenTarget || isEpubTarget;
+  if (!isNonPrintTarget && config.fpage !== void 0) {
     const fpage = parseInt(String(config.fpage), 10);
     if (!isNaN(fpage)) {
       head.append(`
@@ -51224,7 +51226,7 @@ function applyPdfConfig($2, config, xmlContent = "") {
       if (applyTableColumnWidths($2, $el, opts)) {
         hasCustomColWidths = true;
       }
-      if (!isHtmlScreenTarget && opts.offset !== void 0 && opts.offset !== "") {
+      if (!isNonPrintTarget && opts.offset !== void 0 && opts.offset !== "") {
         applyElementOffset($2, $el, opts.offset);
       }
     }
@@ -51302,7 +51304,7 @@ function applyPdfConfig($2, config, xmlContent = "") {
     }
   }
   applyCaptionPositions($2, config);
-  if (isHtmlScreenTarget) {
+  if (isNonPrintTarget) {
     let screenElementCss = "";
     if (config.elements) {
       for (const [id, opts] of Object.entries(config.elements)) {
@@ -51311,12 +51313,23 @@ function applyPdfConfig($2, config, xmlContent = "") {
         }
         const scaleStr = String(opts.scale).trim();
         const numScale = parseFloat(scaleStr);
-        const maxWidthRule = !isNaN(numScale) && numScale > 0 ? ` max-width: ${Number((numScale * 100).toFixed(4))}% !important;` : "";
-        screenElementCss += `
+        const pct = !isNaN(numScale) && numScale > 0 ? Number((numScale * 100).toFixed(4)) : null;
+        if (isEpubTarget) {
+          screenElementCss += `
+      #${id} > table, #${id} .table-responsive > table { font-size: ${scaleStr}em !important; }
+`;
+          if (pct !== null) {
+            screenElementCss += `      #${id} > img, #${id} > svg, #${id} > picture > img, #${id} figure > img, #${id} figure > svg { width: ${pct}% !important; max-width: ${pct}% !important; height: auto !important; }
+`;
+          }
+        } else {
+          const maxWidthRule = pct !== null ? ` max-width: ${pct}% !important;` : "";
+          screenElementCss += `
       #${id} > table, #${id} .table-responsive > table { zoom: ${scaleStr} !important; }
 `;
-        screenElementCss += `      #${id} > img, #${id} > svg, #${id} > picture > img, #${id} figure > img, #${id} figure > svg { zoom: ${scaleStr} !important;${maxWidthRule} }
+          screenElementCss += `      #${id} > img, #${id} > svg, #${id} > picture > img, #${id} figure > img, #${id} figure > svg { zoom: ${scaleStr} !important;${maxWidthRule} }
 `;
+        }
       }
     }
     if (screenElementCss) {
@@ -51855,6 +51868,27 @@ function mergePdfConfigs(...configs) {
           }
         }
         result.html = mergedHtml;
+      } else if (key === "epub" && value && typeof value === "object" && !Array.isArray(value)) {
+        const mergedEpub = { ...result.epub || {} };
+        const srcEpub = value;
+        for (const [eKey, eVal] of Object.entries(srcEpub)) {
+          if (eVal === void 0) continue;
+          if (eKey === "elements" && eVal && typeof eVal === "object" && !Array.isArray(eVal)) {
+            const mergedEpubElements = { ...mergedEpub.elements || {} };
+            for (const [elId, elOpts] of Object.entries(eVal)) {
+              if (elOpts && typeof elOpts === "object") {
+                mergedEpubElements[elId] = {
+                  ...mergedEpubElements[elId] || {},
+                  ...elOpts
+                };
+              }
+            }
+            mergedEpub.elements = mergedEpubElements;
+          } else {
+            mergedEpub[eKey] = eVal;
+          }
+        }
+        result.epub = mergedEpub;
       } else if (key === "note-tag") {
         result["note-tag"] = value;
         delete result.note_tag;
@@ -51892,6 +51926,36 @@ function resolveHtmlRenderConfig(config) {
   }
   if (htmlBlock.elements && Object.keys(htmlBlock.elements).length > 0) {
     resolved.elements = htmlBlock.elements;
+  }
+  return resolved;
+}
+function resolveEpubRenderConfig(config) {
+  const epubBlock = config.epub || {};
+  const resolved = {
+    render_target: "epub",
+    epub: {
+      embed_fonts: Boolean(epubBlock.embed_fonts)
+    }
+  };
+  if (config["note-tag"] !== void 0) resolved["note-tag"] = config["note-tag"];
+  if (config.issue_title !== void 0) resolved.issue_title = config.issue_title;
+  if (epubBlock.issue_cover !== void 0) {
+    resolved.issue_cover = epubBlock.issue_cover;
+  } else if (config.issue_cover !== void 0) {
+    resolved.issue_cover = config.issue_cover;
+  }
+  if (epubBlock.table_caption_position !== void 0) {
+    resolved.table_caption_position = epubBlock.table_caption_position;
+  } else if (config.table_caption_position !== void 0) {
+    resolved.table_caption_position = config.table_caption_position;
+  }
+  if (epubBlock.figure_caption_position !== void 0) {
+    resolved.figure_caption_position = epubBlock.figure_caption_position;
+  } else if (config.figure_caption_position !== void 0) {
+    resolved.figure_caption_position = config.figure_caption_position;
+  }
+  if (epubBlock.elements && Object.keys(epubBlock.elements).length > 0) {
+    resolved.elements = epubBlock.elements;
   }
   return resolved;
 }
@@ -52029,16 +52093,544 @@ async function renderPdf(htmlPath, pdfPath) {
   }
 }
 
-// src/pipeline/assets.ts
+// src/pipeline/render-epub.ts
 var path5 = __toESM(require("node:path"));
-var fs5 = __toESM(require("node:fs/promises"));
+var import_node_fs4 = require("node:fs");
+var zlib = __toESM(require("node:zlib"));
 var crypto = __toESM(require("node:crypto"));
+var import_xmldom3 = __toESM(require_dom_parser());
+var MIME_BY_EXT = {
+  ".xhtml": "application/xhtml+xml",
+  ".html": "application/xhtml+xml",
+  ".css": "text/css",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".svg": "image/svg+xml",
+  ".webp": "image/webp",
+  ".tif": "image/tiff",
+  ".tiff": "image/tiff",
+  ".woff2": "font/woff2",
+  ".woff": "font/woff",
+  ".ttf": "font/ttf",
+  ".otf": "font/otf"
+};
+var ASSET_EXTS = /* @__PURE__ */ new Set([
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".svg",
+  ".webp",
+  ".tif",
+  ".tiff",
+  ".woff2",
+  ".woff",
+  ".ttf",
+  ".otf"
+]);
+var FONT_EXTS = /* @__PURE__ */ new Set([".woff2", ".woff", ".ttf", ".otf"]);
+var CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) {
+      c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
+    }
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+function crc32(buf) {
+  let crc = 4294967295;
+  for (let i = 0; i < buf.length; i++) {
+    crc = CRC32_TABLE[(crc ^ buf[i]) & 255] ^ crc >>> 8;
+  }
+  return (crc ^ 4294967295) >>> 0;
+}
+function buildEpubZip(entries) {
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+  const now = /* @__PURE__ */ new Date();
+  const dosTime = (now.getHours() & 31) << 11 | (now.getMinutes() & 63) << 5 | now.getSeconds() >> 1 & 31;
+  const dosDate = (Math.max(1980, now.getFullYear()) - 1980 & 127) << 9 | (now.getMonth() + 1 & 15) << 5 | now.getDate() & 31;
+  for (const entry of entries) {
+    const nameBuf = Buffer.from(entry.name, "utf8");
+    const rawData = entry.data;
+    const method = entry.store ? 0 : 8;
+    const compData = entry.store ? rawData : zlib.deflateRawSync(rawData, { level: 9 });
+    const crc = crc32(rawData);
+    const localHeader = Buffer.alloc(30);
+    localHeader.writeUInt32LE(67324752, 0);
+    localHeader.writeUInt16LE(20, 4);
+    localHeader.writeUInt16LE(2048, 6);
+    localHeader.writeUInt16LE(method, 8);
+    localHeader.writeUInt16LE(dosTime, 10);
+    localHeader.writeUInt16LE(dosDate, 12);
+    localHeader.writeUInt32LE(crc, 14);
+    localHeader.writeUInt32LE(compData.length, 18);
+    localHeader.writeUInt32LE(rawData.length, 22);
+    localHeader.writeUInt16LE(nameBuf.length, 26);
+    localHeader.writeUInt16LE(0, 28);
+    localParts.push(localHeader, nameBuf, compData);
+    const centralHeader = Buffer.alloc(46);
+    centralHeader.writeUInt32LE(33639248, 0);
+    centralHeader.writeUInt16LE(20, 4);
+    centralHeader.writeUInt16LE(20, 6);
+    centralHeader.writeUInt16LE(2048, 8);
+    centralHeader.writeUInt16LE(method, 10);
+    centralHeader.writeUInt16LE(dosTime, 12);
+    centralHeader.writeUInt16LE(dosDate, 14);
+    centralHeader.writeUInt32LE(crc, 16);
+    centralHeader.writeUInt32LE(compData.length, 20);
+    centralHeader.writeUInt32LE(rawData.length, 24);
+    centralHeader.writeUInt16LE(nameBuf.length, 28);
+    centralHeader.writeUInt16LE(0, 30);
+    centralHeader.writeUInt16LE(0, 32);
+    centralHeader.writeUInt16LE(0, 34);
+    centralHeader.writeUInt16LE(0, 36);
+    centralHeader.writeUInt32LE(0, 38);
+    centralHeader.writeUInt32LE(offset, 42);
+    centralParts.push(centralHeader, nameBuf);
+    offset += localHeader.length + nameBuf.length + compData.length;
+  }
+  const centralDir = Buffer.concat(centralParts);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(101010256, 0);
+  eocd.writeUInt16LE(0, 4);
+  eocd.writeUInt16LE(0, 6);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(centralDir.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  eocd.writeUInt16LE(0, 20);
+  return Buffer.concat([...localParts, centralDir, eocd]);
+}
+function escapeXml(str) {
+  return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function cleanText(str) {
+  return String(str || "").replace(/\s+/g, " ").trim();
+}
+function extractEpubMetadata(xmlContent) {
+  const fallbackId = "urn:uuid:" + crypto.createHash("sha1").update(xmlContent || "article").digest("hex").slice(0, 32);
+  const meta = {
+    title: "Untitled Article",
+    authors: [],
+    language: "en",
+    identifier: fallbackId,
+    publisher: "",
+    date: "",
+    description: "",
+    rights: ""
+  };
+  if (!xmlContent) return meta;
+  try {
+    const doc = new import_xmldom3.DOMParser({ errorHandler: { warning: () => {
+    }, error: () => {
+    }, fatalError: () => {
+    } } }).parseFromString(xmlContent, "text/xml");
+    const articleEl = doc.getElementsByTagName("article")[0];
+    if (articleEl) {
+      const lang = cleanText(articleEl.getAttribute("xml:lang") || articleEl.getAttribute("lang"));
+      if (lang) {
+        meta.language = lang.replace("_", "-");
+      }
+    }
+    const titleEl = doc.getElementsByTagName("article-title")[0];
+    if (titleEl) {
+      const t = cleanText(titleEl.textContent);
+      if (t) meta.title = t;
+    }
+    const contribs = doc.getElementsByTagName("contrib");
+    for (let i = 0; i < contribs.length; i++) {
+      const c = contribs[i];
+      if ((c.getAttribute("contrib-type") || "author") !== "author") continue;
+      const surname = cleanText(c.getElementsByTagName("surname")[0]?.textContent);
+      const given = cleanText(c.getElementsByTagName("given-names")[0]?.textContent);
+      const full = given && surname ? `${given} ${surname}` : surname || given || cleanText(c.getElementsByTagName("string-name")[0]?.textContent);
+      if (full) meta.authors.push(full);
+    }
+    const articleIds = doc.getElementsByTagName("article-id");
+    for (let i = 0; i < articleIds.length; i++) {
+      const idEl = articleIds[i];
+      const pubIdType = (idEl.getAttribute("pub-id-type") || "").toLowerCase();
+      const val2 = cleanText(idEl.textContent);
+      if (pubIdType === "doi" && val2) {
+        meta.identifier = val2.startsWith("http") ? val2 : `https://doi.org/${val2}`;
+        break;
+      }
+    }
+    const pubName = cleanText(doc.getElementsByTagName("publisher-name")[0]?.textContent);
+    const journalTitle = cleanText(doc.getElementsByTagName("journal-title")[0]?.textContent);
+    meta.publisher = pubName || journalTitle;
+    const pubDates = doc.getElementsByTagName("pub-date");
+    if (pubDates.length > 0) {
+      const pd = pubDates[0];
+      const year = cleanText(pd.getElementsByTagName("year")[0]?.textContent);
+      const month = cleanText(pd.getElementsByTagName("month")[0]?.textContent);
+      const day = cleanText(pd.getElementsByTagName("day")[0]?.textContent);
+      if (year && /^\d{4}$/.test(year)) {
+        if (month && /^\d{1,2}$/.test(month)) {
+          const mm = month.padStart(2, "0");
+          if (day && /^\d{1,2}$/.test(day)) {
+            meta.date = `${year}-${mm}-${day.padStart(2, "0")}`;
+          } else {
+            meta.date = `${year}-${mm}`;
+          }
+        } else {
+          meta.date = year;
+        }
+      }
+    }
+    const abstractEl = doc.getElementsByTagName("abstract")[0];
+    if (abstractEl) {
+      const absText = cleanText(abstractEl.textContent);
+      if (absText) meta.description = absText.slice(0, 600);
+    }
+    const copyrightEl = doc.getElementsByTagName("copyright-statement")[0];
+    const licenseEl = doc.getElementsByTagName("license-p")[0];
+    meta.rights = cleanText(copyrightEl?.textContent) || cleanText(licenseEl?.textContent);
+  } catch (e) {
+    logger.warn(`Failed to parse JATS metadata for EPUB: ${e.message}`);
+  }
+  return meta;
+}
+function prepareEpubCss(rawScreenCss, epubOverrideCss, embedFonts) {
+  let css2 = rawScreenCss;
+  if (!embedFonts) {
+    css2 = css2.replace(/@font-face\s*\{[^}]*\}/gi, "");
+  }
+  const parts = [css2.trim(), epubOverrideCss.trim()];
+  if (!embedFonts) {
+    parts.push("body, h1, h2, h3, h4, h5, h6 { font-family: inherit !important; }");
+  }
+  return parts.filter(Boolean).join("\n\n") + "\n";
+}
+function buildEpubXhtml(rawHtml, meta, cssFilename) {
+  const $2 = load(rawHtml);
+  $2("script, #pdf-calculated-vars, .pdf-header, .pdf-footer").remove();
+  $2("disp-formula").each((_, el) => {
+    const $el = $2(el);
+    const cls = ["disp-formula", $el.attr("class") || ""].join(" ").trim();
+    const attrs = {};
+    const rawAttribs = el.attribs || {};
+    for (const [k, v] of Object.entries(rawAttribs)) {
+      if (k !== "class") attrs[k] = String(v);
+    }
+    const $div = $2("<div>").attr(attrs).addClass(cls);
+    $div.html($el.html() || "");
+    $el.replaceWith($div);
+  });
+  $2("inline-formula").each((_, el) => {
+    const $el = $2(el);
+    const cls = ["inline-formula", $el.attr("class") || ""].join(" ").trim();
+    const attrs = {};
+    const rawAttribs = el.attribs || {};
+    for (const [k, v] of Object.entries(rawAttribs)) {
+      if (k !== "class") attrs[k] = String(v);
+    }
+    const $span = $2("<span>").attr(attrs).addClass(cls);
+    $span.html($el.html() || "");
+    $el.replaceWith($span);
+  });
+  $2("table").each((_, el) => {
+    const $tbl = $2(el);
+    const hasThead = $tbl.children("thead").length > 0;
+    $tbl.addClass(hasThead ? "has-thead" : "no-thead");
+    if (!hasThead) {
+      const firstRow = $tbl.find("tbody > tr").first();
+      if (firstRow.children("td[colspan], th[colspan]").length > 0) {
+        $tbl.addClass("has-spanner");
+      }
+    }
+  });
+  let hasMathMl = false;
+  $2("math, mml\\:math").each((_, el) => {
+    hasMathMl = true;
+    const $m = $2(el);
+    $m.attr("xmlns", "http://www.w3.org/1998/Math/MathML");
+  });
+  const referencedAssets = /* @__PURE__ */ new Set();
+  let coverImageFilename = null;
+  $2("img").each((_, el) => {
+    const $img = $2(el);
+    const src = ($img.attr("src") || "").trim();
+    if (!src || src.startsWith("data:") || src.startsWith("http://") || src.startsWith("https://")) {
+      return;
+    }
+    const base = path5.basename(src);
+    if (base) {
+      $img.attr("src", base);
+      referencedAssets.add(base);
+      if (!coverImageFilename && $img.closest(".issue-cover").length > 0) {
+        coverImageFilename = base;
+      }
+    }
+    if (!$img.attr("alt")) {
+      $img.attr("alt", "");
+    }
+  });
+  const toc = [];
+  const usedIds = /* @__PURE__ */ new Set();
+  $2("[id]").each((_, el) => {
+    const id = ($2(el).attr("id") || "").trim();
+    if (id) usedIds.add(id);
+  });
+  let tocCounter = 1;
+  const ensureId = ($target, prefix) => {
+    let existing = ($target.attr("id") || "").trim();
+    if (existing && /^[A-Za-z_][A-Za-z0-9._-]*$/.test(existing)) {
+      return existing;
+    }
+    let candidate = `${prefix}-${tocCounter++}`;
+    while (usedIds.has(candidate)) {
+      candidate = `${prefix}-${tocCounter++}`;
+    }
+    usedIds.add(candidate);
+    $target.attr("id", candidate);
+    return candidate;
+  };
+  $2("body h2, body h3").each((_, el) => {
+    const $h = $2(el);
+    if ($h.closest(".pdf-header, .pdf-footer, #pdf-calculated-vars").length > 0) {
+      return;
+    }
+    const label = cleanText($h.text());
+    if (!label) return;
+    const tag = el.tagName?.toLowerCase() || "h2";
+    const level = tag === "h3" ? 3 : 2;
+    const parentSec = $h.parent("section, div.references, div.appendices, section.appendix");
+    let targetId;
+    if (parentSec.length > 0 && parentSec.attr("id")) {
+      targetId = parentSec.attr("id").trim();
+    } else {
+      targetId = ensureId($h, "epub-toc");
+    }
+    if (!toc.some((entry) => entry.id === targetId)) {
+      toc.push({ id: targetId, label, level });
+    }
+  });
+  const inlineStyles = [];
+  $2("head style").each((_, el) => {
+    const cssText = ($2(el).html() || "").trim();
+    if (cssText) inlineStyles.push(cssText);
+  });
+  const bodyHtml = $2("body").html() || "";
+  const $xmlBody = load(`<div id="__epub_root__">${bodyHtml}</div>`, {
+    xml: { xmlMode: false }
+  });
+  let serializedBody = load($xmlBody("#__epub_root__").html() || "", {
+    xml: true,
+    decodeEntities: false
+  }).xml();
+  if (hasMathMl || serializedBody.includes("mml:")) {
+    hasMathMl = true;
+    serializedBody = serializedBody.replace(/<(\/?)mml:/g, "<$1").replace(/\s+xmlns:mml="[^"]*"/g, "");
+  }
+  serializedBody = serializedBody.replace(/&nbsp;/g, "&#160;").replace(/&ndash;/g, "&#8211;").replace(/&mdash;/g, "&#8212;").replace(/&hellip;/g, "&#8230;").replace(/&laquo;/g, "&#171;").replace(/&raquo;/g, "&#187;").replace(/&lsquo;/g, "&#8216;").replace(/&rsquo;/g, "&#8217;").replace(/&ldquo;/g, "&#8220;").replace(/&rdquo;/g, "&#8221;").replace(/&times;/g, "&#215;").replace(/&minus;/g, "&#8722;").replace(/&plusmn;/g, "&#177;").replace(/&copy;/g, "&#169;");
+  const styleBlock = inlineStyles.length > 0 ? `
+  <style type="text/css">
+${inlineStyles.join("\n")}
+  </style>` : "";
+  const xhtml = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${escapeXml(meta.language)}" lang="${escapeXml(meta.language)}">
+<head>
+  <meta charset="UTF-8"/>
+  <title>${escapeXml(meta.title)}</title>
+  <link rel="stylesheet" type="text/css" href="${escapeXml(cssFilename)}"/>${styleBlock}
+</head>
+<body>
+${serializedBody}
+</body>
+</html>
+`;
+  return { xhtml, toc, hasMathMl, coverImageFilename, referencedAssets };
+}
+function buildNavXhtml(meta, toc, articleFilename) {
+  const items = toc.length > 0 ? toc.map((entry) => `      <li><a href="${escapeXml(articleFilename)}#${escapeXml(entry.id)}">${escapeXml(entry.label)}</a></li>`).join("\n") : `      <li><a href="${escapeXml(articleFilename)}">${escapeXml(meta.title)}</a></li>`;
+  const tocHeading = meta.language.toLowerCase().startsWith("es") ? "Contenidos" : "Contents";
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${escapeXml(meta.language)}" lang="${escapeXml(meta.language)}">
+<head>
+  <meta charset="UTF-8"/>
+  <title>${escapeXml(tocHeading)}</title>
+</head>
+<body>
+  <nav epub:type="toc" id="toc">
+    <h1>${escapeXml(tocHeading)}</h1>
+    <ol>
+${items}
+    </ol>
+  </nav>
+</body>
+</html>
+`;
+}
+function buildContainerXml() {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+  <rootfiles>
+    <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
+  </rootfiles>
+</container>
+`;
+}
+function buildContentOpf(meta, articleFilename, cssFilename, hasMathMl, coverImageFilename, assetFiles) {
+  const modified = (/* @__PURE__ */ new Date()).toISOString().replace(/\.\d{3}Z$/, "Z");
+  const creatorXml = meta.authors.map((a) => `    <dc:creator>${escapeXml(a)}</dc:creator>`).join("\n");
+  const publisherXml = meta.publisher ? `
+    <dc:publisher>${escapeXml(meta.publisher)}</dc:publisher>` : "";
+  const dateXml = meta.date ? `
+    <dc:date>${escapeXml(meta.date)}</dc:date>` : "";
+  const descXml = meta.description ? `
+    <dc:description>${escapeXml(meta.description)}</dc:description>` : "";
+  const rightsXml = meta.rights ? `
+    <dc:rights>${escapeXml(meta.rights)}</dc:rights>` : "";
+  const articleProps = hasMathMl ? ' properties="mathml"' : "";
+  const manifestLines = [
+    `    <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>`,
+    `    <item id="article" href="${escapeXml(articleFilename)}" media-type="application/xhtml+xml"${articleProps}/>`,
+    `    <item id="style" href="${escapeXml(cssFilename)}" media-type="text/css"/>`
+  ];
+  let assetIdx = 1;
+  for (const asset of assetFiles) {
+    const ext = path5.extname(asset).toLowerCase();
+    const mediaType = MIME_BY_EXT[ext] || "application/octet-stream";
+    const isCover = coverImageFilename !== null && asset === coverImageFilename;
+    const props = isCover ? ' properties="cover-image"' : "";
+    manifestLines.push(
+      `    <item id="asset-${assetIdx++}" href="${escapeXml(asset)}" media-type="${escapeXml(mediaType)}"${props}/>`
+    );
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="pub-id" xml:lang="${escapeXml(meta.language)}">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:identifier id="pub-id">${escapeXml(meta.identifier)}</dc:identifier>
+    <dc:title>${escapeXml(meta.title)}</dc:title>
+    <dc:language>${escapeXml(meta.language)}</dc:language>${creatorXml ? "\n" + creatorXml : ""}${publisherXml}${dateXml}${descXml}${rightsXml}
+    <meta property="dcterms:modified">${modified}</meta>
+  </metadata>
+  <manifest>
+${manifestLines.join("\n")}
+  </manifest>
+  <spine>
+    <itemref idref="article"/>
+  </spine>
+</package>
+`;
+}
+async function renderEpub(options) {
+  const rawHtml = await import_node_fs4.promises.readFile(options.sourceHtmlPath, "utf8");
+  const meta = extractEpubMetadata(options.xmlContent);
+  const articleFilename = `${options.baseName}.xhtml`;
+  const cssFilename = `${options.baseName}.css`;
+  const normalizedCss = options.cssContent.replace(
+    /url\(\s*(['"]?)\.\/([^)'"]+)\1\s*\)/gi,
+    (_m, _q, ref) => `url('${ref}')`
+  );
+  const { xhtml, toc, hasMathMl, coverImageFilename, referencedAssets } = buildEpubXhtml(
+    rawHtml,
+    meta,
+    cssFilename
+  );
+  const assetEntries = [];
+  const availableFiles = await import_node_fs4.promises.readdir(options.assetsDir).catch(() => []);
+  for (const file of availableFiles) {
+    const ext = path5.extname(file).toLowerCase();
+    if (!ASSET_EXTS.has(ext)) continue;
+    if (FONT_EXTS.has(ext) && !options.embedFonts) continue;
+    const fullPath = path5.join(options.assetsDir, file);
+    const stat = await import_node_fs4.promises.stat(fullPath).catch(() => null);
+    if (!stat || !stat.isFile()) continue;
+    const isReferenced = referencedAssets.has(file) || normalizedCss.includes(file) || normalizedCss.includes(encodeURIComponent(file));
+    if (!isReferenced) continue;
+    assetEntries.push({
+      filename: file,
+      data: await import_node_fs4.promises.readFile(fullPath)
+    });
+  }
+  const navXhtml = buildNavXhtml(meta, toc, articleFilename);
+  const containerXml = buildContainerXml();
+  const contentOpf = buildContentOpf(
+    meta,
+    articleFilename,
+    cssFilename,
+    hasMathMl,
+    coverImageFilename,
+    assetEntries.map((a) => a.filename)
+  );
+  const xmlErrors = [];
+  const validator = new import_xmldom3.DOMParser({
+    errorHandler: {
+      warning: () => {
+      },
+      error: (msg) => xmlErrors.push(msg),
+      fatalError: (msg) => xmlErrors.push(msg)
+    }
+  });
+  validator.parseFromString(containerXml, "text/xml");
+  validator.parseFromString(contentOpf, "text/xml");
+  validator.parseFromString(navXhtml, "text/xml");
+  validator.parseFromString(xhtml, "application/xhtml+xml");
+  if (xmlErrors.length > 0) {
+    logger.warn(`EPUB XHTML/XML validation warnings: ${xmlErrors.slice(0, 3).join("; ")}`);
+  }
+  const result = {};
+  if (options.unpackedOutputDir) {
+    const metaInfDir = path5.join(options.unpackedOutputDir, "META-INF");
+    const oebpsDir = path5.join(options.unpackedOutputDir, "OEBPS");
+    await ensureDir(metaInfDir);
+    await ensureDir(oebpsDir);
+    await import_node_fs4.promises.writeFile(path5.join(options.unpackedOutputDir, "mimetype"), "application/epub+zip", "utf8");
+    await import_node_fs4.promises.writeFile(path5.join(metaInfDir, "container.xml"), containerXml, "utf8");
+    await import_node_fs4.promises.writeFile(path5.join(oebpsDir, "content.opf"), contentOpf, "utf8");
+    await import_node_fs4.promises.writeFile(path5.join(oebpsDir, "nav.xhtml"), navXhtml, "utf8");
+    await import_node_fs4.promises.writeFile(path5.join(oebpsDir, articleFilename), xhtml, "utf8");
+    await import_node_fs4.promises.writeFile(path5.join(oebpsDir, cssFilename), normalizedCss, "utf8");
+    for (const asset of assetEntries) {
+      await import_node_fs4.promises.writeFile(path5.join(oebpsDir, asset.filename), asset.data);
+    }
+    result.unpackedDir = options.unpackedOutputDir;
+    logger.info(`Unpacked EPUB successfully generated at: ${options.unpackedOutputDir}`);
+  }
+  if (options.epubOutputPath) {
+    const zipEntries = [
+      { name: "mimetype", data: Buffer.from("application/epub+zip", "ascii"), store: true },
+      { name: "META-INF/container.xml", data: Buffer.from(containerXml, "utf8") },
+      { name: "OEBPS/content.opf", data: Buffer.from(contentOpf, "utf8") },
+      { name: "OEBPS/nav.xhtml", data: Buffer.from(navXhtml, "utf8") },
+      { name: `OEBPS/${articleFilename}`, data: Buffer.from(xhtml, "utf8") },
+      { name: `OEBPS/${cssFilename}`, data: Buffer.from(normalizedCss, "utf8") }
+    ];
+    for (const asset of assetEntries) {
+      zipEntries.push({
+        name: `OEBPS/${asset.filename}`,
+        data: asset.data
+      });
+    }
+    const zipBuffer = buildEpubZip(zipEntries);
+    await import_node_fs4.promises.writeFile(options.epubOutputPath, zipBuffer);
+    result.epubPath = options.epubOutputPath;
+    logger.info(`EPUB successfully generated at: ${options.epubOutputPath}`);
+  }
+  return result;
+}
+
+// src/pipeline/assets.ts
+var path6 = __toESM(require("node:path"));
+var fs6 = __toESM(require("node:fs/promises"));
+var crypto2 = __toESM(require("node:crypto"));
 var AssetManager = class {
   baseDir;
   outputAssetsDir;
   missingAssets = [];
   constructor(inputXmlPath, outputAssetsDir) {
-    this.baseDir = path5.dirname(path5.resolve(inputXmlPath));
+    this.baseDir = path6.dirname(path6.resolve(inputXmlPath));
     this.outputAssetsDir = outputAssetsDir;
   }
   async initialize() {
@@ -52057,11 +52649,11 @@ var AssetManager = class {
         const arrayBuffer = await response.arrayBuffer();
         const buffer = Buffer.from(arrayBuffer);
         const urlPathname = new URL(assetRef).pathname;
-        const hash = crypto.createHash("md5").update(assetRef).digest("hex").substring(0, 8);
-        const originalExt = path5.extname(urlPathname) || ".bin";
+        const hash = crypto2.createHash("md5").update(assetRef).digest("hex").substring(0, 8);
+        const originalExt = path6.extname(urlPathname) || ".bin";
         const fileName2 = `remote_${hash}${originalExt}`;
-        const destPath2 = path5.join(this.outputAssetsDir, fileName2);
-        await fs5.writeFile(destPath2, buffer);
+        const destPath2 = path6.join(this.outputAssetsDir, fileName2);
+        await fs6.writeFile(destPath2, buffer);
         logger.info(`Downloaded remote asset: ${assetRef} -> ${fileName2}`);
         return `./${fileName2}`;
       } catch (error) {
@@ -52070,9 +52662,9 @@ var AssetManager = class {
         return assetRef;
       }
     }
-    const sourcePath = path5.resolve(this.baseDir, assetRef);
-    const fileName = path5.basename(sourcePath);
-    const destPath = path5.join(this.outputAssetsDir, fileName);
+    const sourcePath = path6.resolve(this.baseDir, assetRef);
+    const fileName = path6.basename(sourcePath);
+    const destPath = path6.join(this.outputAssetsDir, fileName);
     if (await fileExists(sourcePath)) {
       await copyFile(sourcePath, destPath);
       return `./${fileName}`;
@@ -52092,18 +52684,18 @@ async function build(xmlPath, options = {}) {
   const startTime = Date.now();
   logger.info(`Starting build for: ${xmlPath}`);
   try {
-    const xmlContent = await import_node_fs4.promises.readFile(xmlPath, "utf8");
+    const xmlContent = await import_node_fs5.promises.readFile(xmlPath, "utf8");
     validateJATSXml(xmlContent);
-    const fileExists3 = async (p) => !!await import_node_fs4.promises.stat(p).catch(() => false);
-    const xmlDir = path6.dirname(path6.resolve(xmlPath));
-    const baseName = path6.basename(xmlPath, ".xml");
-    const outDir = options.out ? path6.resolve(options.out) : path6.join(xmlDir, "pub");
+    const fileExists3 = async (p) => !!await import_node_fs5.promises.stat(p).catch(() => false);
+    const xmlDir = path7.dirname(path7.resolve(xmlPath));
+    const baseName = path7.basename(xmlPath, ".xml");
+    const outDir = options.out ? path7.resolve(options.out) : path7.join(xmlDir, "pub");
     const themeName = options.theme || "base";
-    const templatesDir = options.templatesDir ? path6.resolve(options.templatesDir) : path6.resolve(__dirname, "../templates");
-    if (!await fileExists3(path6.resolve(templatesDir, "base"))) {
+    const templatesDir = options.templatesDir ? path7.resolve(options.templatesDir) : path7.resolve(__dirname, "../templates");
+    if (!await fileExists3(path7.resolve(templatesDir, "base"))) {
       throw new Error(`Templates directory is missing the required "base" theme: ${templatesDir}`);
     }
-    if (themeName !== "base" && !await fileExists3(path6.resolve(templatesDir, themeName))) {
+    if (themeName !== "base" && !await fileExists3(path7.resolve(templatesDir, themeName))) {
       throw new Error(`Theme "${themeName}" not found in templates directory: ${templatesDir}`);
     }
     const configPaths = await resolveConfigPaths(xmlPath, templatesDir, themeName, options.config);
@@ -52116,15 +52708,17 @@ async function build(xmlPath, options = {}) {
       config: configPaths
     };
     await ensureDir(outDir);
-    const fragmentPath = path6.join(outDir, `${baseName}-fragment.html`);
-    const htmlPath = path6.join(outDir, `${baseName}.html`);
-    const pdfPath = path6.join(outDir, `${baseName}.pdf`);
+    const fragmentPath = path7.join(outDir, `${baseName}-fragment.html`);
+    const htmlPath = path7.join(outDir, `${baseName}.html`);
+    const pdfPath = path7.join(outDir, `${baseName}.pdf`);
+    const epubPath = path7.join(outDir, `${baseName}.epub`);
+    const epubUnpackedDir = path7.join(outDir, "epub");
     const assetsDir = outDir;
     const assetManager = new AssetManager(xmlPath, assetsDir);
     await assetManager.initialize();
-    let xslPath = path6.resolve(templatesDir, `${themeName}/xslt/main.xsl`);
+    let xslPath = path7.resolve(templatesDir, `${themeName}/xslt/main.xsl`);
     if (!await fileExists3(xslPath)) {
-      xslPath = path6.resolve(templatesDir, "base/xslt/main.xsl");
+      xslPath = path7.resolve(templatesDir, "base/xslt/main.xsl");
     }
     let xmlInputForXslt = xmlPath;
     let tempXmlPath;
@@ -52133,38 +52727,47 @@ async function build(xmlPath, options = {}) {
         /<article\b/,
         '<article xmlns:mml="http://www.w3.org/1998/Math/MathML"'
       );
-      tempXmlPath = path6.join(outDir, `${baseName}-normalized.xml`);
-      await import_node_fs4.promises.writeFile(tempXmlPath, normalizedXml, "utf8");
+      tempXmlPath = path7.join(outDir, `${baseName}-normalized.xml`);
+      await import_node_fs5.promises.writeFile(tempXmlPath, normalizedXml, "utf8");
       xmlInputForXslt = tempXmlPath;
     }
     try {
       await transformXmlToHtmlFragment(xmlInputForXslt, xslPath, fragmentPath);
     } finally {
       if (tempXmlPath) {
-        await import_node_fs4.promises.unlink(tempXmlPath).catch(() => {
+        await import_node_fs5.promises.unlink(tempXmlPath).catch(() => {
         });
       }
     }
-    let shellPath = path6.resolve(templatesDir, `${themeName}/html/base.html`);
+    let shellPath = path7.resolve(templatesDir, `${themeName}/html/base.html`);
     if (!await fileExists3(shellPath)) {
-      shellPath = path6.resolve(templatesDir, "base/html/base.html");
+      shellPath = path7.resolve(templatesDir, "base/html/base.html");
     }
     const cssContent = [];
     const readCssIfExists = async (p) => {
       if (await fileExists3(p)) {
-        let content = await import_node_fs4.promises.readFile(p, "utf8");
+        let content = await import_node_fs5.promises.readFile(p, "utf8");
         content = content.replace(/@import\s+url\([^)]+\)\s*;/g, "");
         return content;
       }
       return "";
     };
-    const baseStylePath = path6.resolve(templatesDir, "base/style/style.css");
-    const basePrintStylePath = path6.resolve(templatesDir, "base/style/print-style.css");
-    cssContent.push(await readCssIfExists(baseStylePath));
+    const baseStylePath = path7.resolve(templatesDir, "base/style/style.css");
+    const basePrintStylePath = path7.resolve(templatesDir, "base/style/print-style.css");
+    const baseEpubStylePath = path7.resolve(templatesDir, "base/style/epub-style.css");
+    const screenCssParts = [];
+    const baseScreenCss = await readCssIfExists(baseStylePath);
+    cssContent.push(baseScreenCss);
+    screenCssParts.push(baseScreenCss);
+    let themeEpubCss = "";
     if (themeName !== "base") {
-      const themeStylePath = path6.resolve(templatesDir, `${themeName}/style/style.css`);
-      const themePrintStylePath = path6.resolve(templatesDir, `${themeName}/style/print-style.css`);
-      cssContent.push(await readCssIfExists(themeStylePath));
+      const themeStylePath = path7.resolve(templatesDir, `${themeName}/style/style.css`);
+      const themePrintStylePath = path7.resolve(templatesDir, `${themeName}/style/print-style.css`);
+      const themeEpubStylePath = path7.resolve(templatesDir, `${themeName}/style/epub-style.css`);
+      const themeScreenCss = await readCssIfExists(themeStylePath);
+      cssContent.push(themeScreenCss);
+      screenCssParts.push(themeScreenCss);
+      themeEpubCss = await readCssIfExists(themeEpubStylePath);
       const basePrint = await readCssIfExists(basePrintStylePath);
       const themePrint = await readCssIfExists(themePrintStylePath);
       if (basePrint || themePrint) {
@@ -52181,53 +52784,55 @@ ${basePrint}
 }`);
       }
     }
+    const epubOverrideCss = [await readCssIfExists(baseEpubStylePath), themeEpubCss].filter(Boolean).join("\n\n");
+    const explicitAny = Boolean(options.html || options.pdf || options.epub || options.epubUnpacked || options.all);
+    const generateHtml = Boolean(options.html || options.all || !explicitAny);
+    const generatePdf = Boolean(options.pdf || options.all || !explicitAny);
+    const generateEpub = Boolean(options.epub || options.epubUnpacked);
     const unifiedCssName = `${baseName}.css`;
-    const unifiedCssPath = path6.join(outDir, unifiedCssName);
-    await import_node_fs4.promises.writeFile(unifiedCssPath, cssContent.join("\n\n"));
+    const unifiedCssPath = path7.join(outDir, unifiedCssName);
+    if (generateHtml || generatePdf) {
+      await import_node_fs5.promises.writeFile(unifiedCssPath, cssContent.join("\n\n"));
+    }
     const copyStaticAssets = async (srcDir) => {
       if (await fileExists3(srcDir)) {
-        const files = await import_node_fs4.promises.readdir(srcDir);
+        const files = await import_node_fs5.promises.readdir(srcDir);
         for (const file of files) {
           if (file.startsWith(".") || file.endsWith(".css")) {
             continue;
           }
-          const srcPath = path6.join(srcDir, file);
-          const stat = await import_node_fs4.promises.stat(srcPath);
+          const srcPath = path7.join(srcDir, file);
+          const stat = await import_node_fs5.promises.stat(srcPath);
           if (stat.isFile()) {
-            await import_node_fs4.promises.copyFile(srcPath, path6.join(outDir, file));
+            await import_node_fs5.promises.copyFile(srcPath, path7.join(outDir, file));
           }
         }
       }
     };
-    await copyStaticAssets(path6.resolve(templatesDir, "base/style"));
+    await copyStaticAssets(path7.resolve(templatesDir, "base/style"));
     if (themeName !== "base") {
-      await copyStaticAssets(path6.resolve(templatesDir, `${themeName}/style`));
+      await copyStaticAssets(path7.resolve(templatesDir, `${themeName}/style`));
     }
-    const generateHtml = options.html || options.all || !options.html && !options.pdf;
-    const generatePdf = options.pdf || options.all || !options.html && !options.pdf;
     const mergedConfig = await loadMergedConfig(configPaths);
     const hasSeparateHtmlConfig = !!(mergedConfig.html && Object.keys(mergedConfig.html).length > 0);
-    if (generateHtml && generatePdf && (hasSeparateHtmlConfig || mergedConfig.elements && Object.keys(mergedConfig.elements).length > 0)) {
-      const htmlTargetConfig = resolveHtmlRenderConfig(mergedConfig);
-      await processHtml(fragmentPath, shellPath, htmlPath, assetManager, resolvedOptions, xmlContent, htmlTargetConfig, baseName);
-      const printHtmlPath = path6.join(outDir, `${baseName}-print.html`);
-      const pdfTargetConfig = { ...mergedConfig, render_target: "pdf" };
-      await processHtml(fragmentPath, shellPath, printHtmlPath, assetManager, resolvedOptions, xmlContent, pdfTargetConfig, baseName);
-      await import_node_fs4.promises.unlink(fragmentPath).catch(() => {
-      });
-      try {
-        await renderPdf(printHtmlPath, pdfPath);
-      } finally {
-        await import_node_fs4.promises.unlink(printHtmlPath).catch(() => {
-        });
-      }
-    } else {
-      const effectiveConfig = generateHtml && !generatePdf && mergedConfig.render_target === "html" ? resolveHtmlRenderConfig(mergedConfig) : mergedConfig;
-      await processHtml(fragmentPath, shellPath, htmlPath, assetManager, resolvedOptions, xmlContent, effectiveConfig, baseName);
-      await import_node_fs4.promises.unlink(fragmentPath).catch(() => {
-      });
-      if (options.preview && generateHtml) {
-        const previewContent = `<!DOCTYPE html>
+    if (generateHtml || generatePdf) {
+      if (generateHtml && generatePdf && (hasSeparateHtmlConfig || mergedConfig.elements && Object.keys(mergedConfig.elements).length > 0)) {
+        const htmlTargetConfig = resolveHtmlRenderConfig(mergedConfig);
+        await processHtml(fragmentPath, shellPath, htmlPath, assetManager, resolvedOptions, xmlContent, htmlTargetConfig, baseName);
+        const printHtmlPath = path7.join(outDir, `${baseName}-print.html`);
+        const pdfTargetConfig = { ...mergedConfig, render_target: "pdf" };
+        await processHtml(fragmentPath, shellPath, printHtmlPath, assetManager, resolvedOptions, xmlContent, pdfTargetConfig, baseName);
+        try {
+          await renderPdf(printHtmlPath, pdfPath);
+        } finally {
+          await import_node_fs5.promises.unlink(printHtmlPath).catch(() => {
+          });
+        }
+      } else {
+        const effectiveConfig = generateHtml && !generatePdf && mergedConfig.render_target === "html" ? resolveHtmlRenderConfig(mergedConfig) : mergedConfig;
+        await processHtml(fragmentPath, shellPath, htmlPath, assetManager, resolvedOptions, xmlContent, effectiveConfig, baseName);
+        if (options.preview && generateHtml) {
+          const previewContent = `<!DOCTYPE html>
 <html>
 <head>
     <meta charset="utf-8">
@@ -52239,23 +52844,52 @@ ${basePrint}
     <script>
         vivliostyle.viewer.createViewer({
             viewportElement: document.body,
-            url: "${path6.basename(htmlPath)}"
+            url: "${path7.basename(htmlPath)}"
         });
     </script>
 </body>
 </html>`;
-        const previewPath = path6.join(outDir, "preview.html");
-        await import_node_fs4.promises.writeFile(previewPath, previewContent, "utf8");
-        logger.info(`Preview HTML successfully generated at: ${previewPath}`);
+          const previewPath = path7.join(outDir, "preview.html");
+          await import_node_fs5.promises.writeFile(previewPath, previewContent, "utf8");
+          logger.info(`Preview HTML successfully generated at: ${previewPath}`);
+        }
+        if (generatePdf) {
+          await renderPdf(htmlPath, pdfPath);
+        }
+        if (!generateHtml) {
+          await import_node_fs5.promises.unlink(htmlPath).catch(() => {
+          });
+        }
       }
-      if (generatePdf) {
-        await renderPdf(htmlPath, pdfPath);
-      }
-      if (!generateHtml) {
-        await import_node_fs4.promises.unlink(htmlPath).catch(() => {
+    }
+    let producedEpubPath;
+    let producedEpubUnpackedDir;
+    if (generateEpub) {
+      const epubHtmlPath = path7.join(outDir, `${baseName}-epub.html`);
+      const epubTargetConfig = resolveEpubRenderConfig(mergedConfig);
+      const embedFonts = Boolean(epubTargetConfig.epub?.embed_fonts);
+      const epubCss = prepareEpubCss(screenCssParts.join("\n\n"), epubOverrideCss, embedFonts);
+      await processHtml(fragmentPath, shellPath, epubHtmlPath, assetManager, resolvedOptions, xmlContent, epubTargetConfig, baseName);
+      try {
+        const epubRes = await renderEpub({
+          sourceHtmlPath: epubHtmlPath,
+          xmlContent,
+          cssContent: epubCss,
+          assetsDir,
+          baseName,
+          epubOutputPath: options.epub ? epubPath : void 0,
+          unpackedOutputDir: options.epubUnpacked ? epubUnpackedDir : void 0,
+          embedFonts
+        });
+        producedEpubPath = epubRes.epubPath;
+        producedEpubUnpackedDir = epubRes.unpackedDir;
+      } finally {
+        await import_node_fs5.promises.unlink(epubHtmlPath).catch(() => {
         });
       }
     }
+    await import_node_fs5.promises.unlink(fragmentPath).catch(() => {
+    });
     const duration = ((Date.now() - startTime) / 1e3).toFixed(2);
     logger.info(`Build completed in ${duration}s`);
     const missingAssets = assetManager.getMissingAssets();
@@ -52265,6 +52899,8 @@ ${basePrint}
     return {
       htmlPath: generateHtml ? htmlPath : void 0,
       pdfPath: generatePdf ? pdfPath : void 0,
+      epubPath: producedEpubPath,
+      epubUnpackedDir: producedEpubUnpackedDir,
       assetsDir,
       missingAssets
     };
@@ -52277,7 +52913,7 @@ ${basePrint}
 // src/cli/index.ts
 var program2 = new Command();
 var collectConfig = (value, previous) => previous.concat([value]);
-program2.name("jats-publisher").description("Transform JATS XML to HTML and PDF").argument("<xmlPath>", "Path to the JATS XML file").option("--html", "Generate only HTML").option("--pdf", "Generate only PDF (HTML will still be generated intermediately)").option("--all", "Generate both HTML and PDF (default)").option("--preview", "Generate a preview.html wrapper for Vivliostyle Viewer").option("--css <path>", "Custom CSS path (legacy)").option("--out <path>", 'Output directory path (default: "<xmlDir>/pub")').option("--theme <name>", "Name of the theme to apply", "base").option(
+program2.name("jats-publisher").description("Transform JATS XML to HTML and PDF").argument("<xmlPath>", "Path to the JATS XML file").option("--html", "Generate HTML").option("--pdf", "Generate PDF").option("--epub", "Generate EPUB 3 package (.epub)").option("--epub-unpacked", "Generate unpacked EPUB 3 directory (for Vivliostyle Viewer preview)").option("--all", "Generate HTML and PDF (default when no format flags are provided)").option("--preview", "Generate a preview.html wrapper for Vivliostyle Viewer").option("--css <path>", "Custom CSS path (legacy)").option("--out <path>", 'Output directory path (default: "<xmlDir>/pub")').option("--theme <name>", "Name of the theme to apply", "base").option(
   "--config <path>",
   "Path to JSON configuration file (repeatable; merged in order over the theme config. Default: auto-detects parent issue config.json and <xmlDir>/config.json)",
   collectConfig,

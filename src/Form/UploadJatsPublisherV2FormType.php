@@ -57,16 +57,17 @@ class UploadJatsPublisherV2FormType extends AbstractType
                 'required' => false,
                 'empty_data' => 'base',
             ])
-            ->add('format', ChoiceType::class, [
+            ->add('format', TextType::class, [
                 'label' => 'Format',
                 'mapped' => false,
                 'required' => false,
-                'choices' => [
-                    'All' => 'all',
-                    'HTML only' => 'html',
-                    'PDF only' => 'pdf',
-                ],
                 'empty_data' => 'all',
+                'constraints' => [
+                    new Assert\Regex([
+                        'pattern' => '/^(all|html|pdf|epub|epub-unpacked|(?:html|pdf|epub|epub-unpacked)(?:,(?:html|pdf|epub|epub-unpacked))*)$/i',
+                        'message' => 'Invalid output format.',
+                    ]),
+                ],
             ])
             ->add('preview', CheckboxType::class, [
                 'label' => 'Generate Vivliostyle preview wrapper',

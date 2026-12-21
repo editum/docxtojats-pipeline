@@ -93,12 +93,27 @@ class JatsPublisherV2 implements LoggerAwareInterface
             '--templates-dir', $templatesDir
         ];
 
-        if ($format === 'html') {
-            $cmd[] = '--html';
-        } elseif ($format === 'pdf') {
-            $cmd[] = '--pdf';
-        } else {
+        $normalizedFormat = strtolower(trim($format));
+        if ($normalizedFormat === '' || $normalizedFormat === 'all') {
             $cmd[] = '--all';
+        } else {
+            $tokens = array_unique(array_filter(array_map('trim', explode(',', $normalizedFormat))));
+            $flagMap = [
+                'html' => '--html',
+                'pdf' => '--pdf',
+                'epub' => '--epub',
+                'epub-unpacked' => '--epub-unpacked',
+            ];
+            $addedFlags = 0;
+            foreach ($tokens as $token) {
+                if (isset($flagMap[$token])) {
+                    $cmd[] = $flagMap[$token];
+                    $addedFlags++;
+                }
+            }
+            if ($addedFlags === 0) {
+                $cmd[] = '--all';
+            }
         }
 
         if ($preview) {
