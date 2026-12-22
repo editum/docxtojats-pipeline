@@ -51223,6 +51223,9 @@ function applyPdfConfig($2, config, xmlContent = "") {
       if (opts.style) {
         $el.addClass(opts.style);
       }
+      if (opts.no_header_inner_lines) {
+        $el.addClass("no-header-inner-lines");
+      }
       if (applyTableColumnWidths($2, $el, opts)) {
         hasCustomColWidths = true;
       }
@@ -52366,7 +52369,7 @@ function buildEpubXhtml(rawHtml, meta, cssFilename) {
     const $tbl = $2(el);
     const hasThead = $tbl.children("thead").length > 0;
     $tbl.addClass(hasThead ? "has-thead" : "no-thead");
-    if (!hasThead) {
+    if (!hasThead && !$tbl.hasClass("no-header-inner-lines") && $tbl.closest(".no-header-inner-lines").length === 0) {
       const firstRow = $tbl.find("tbody > tr").first();
       if (firstRow.children("td[colspan], th[colspan]").length > 0) {
         $tbl.addClass("has-spanner");
