@@ -51126,6 +51126,111 @@ function applyTableColumnWidths($2, $el, opts) {
   });
   return applied;
 }
+function normalizeAlignValue(raw) {
+  if (raw === "left" || raw === "center" || raw === "right") {
+    return raw;
+  }
+  return null;
+}
+function resolveEffectiveHeaderStyle(opts) {
+  if (opts.header_style === "single" || opts.header_style === "double-no-lines") {
+    return opts.header_style;
+  }
+  if (opts.no_header_inner_lines) {
+    return "single";
+  }
+  return null;
+}
+function applyColumnAlignmentsToTable($2, $table, bodyAligns, headerAligns, headerStyle) {
+  const cleanBody = Array.isArray(bodyAligns) ? bodyAligns.map(normalizeAlignValue) : null;
+  const cleanHeader = Array.isArray(headerAligns) ? headerAligns.map(normalizeAlignValue) : null;
+  const hasBody = !!(cleanBody && cleanBody.some(Boolean));
+  const hasHeader = !!(cleanHeader && cleanHeader.some(Boolean));
+  if (!hasBody && !hasHeader) return false;
+  const hasThead = $table.children("thead").length > 0;
+  const rows = [];
+  if (hasThead) {
+    $table.children("thead").children("tr").each((_, tr) => {
+      rows.push({ $tr: $2(tr), isHeader: true });
+    });
+    $table.children("tbody, tfoot").children("tr").each((_, tr) => {
+      rows.push({ $tr: $2(tr), isHeader: false });
+    });
+    $table.children("tr").each((_, tr) => {
+      rows.push({ $tr: $2(tr), isHeader: false });
+    });
+  } else {
+    const rawRows = [];
+    $table.children("tbody").children("tr").each((_, tr) => rawRows.push(tr));
+    if (rawRows.length === 0) {
+      $table.children("tr").each((_, tr) => rawRows.push(tr));
+    }
+    let headerRowCount = 1;
+    if (headerStyle === "single") {
+      headerRowCount = 1;
+    } else if (headerStyle === "double-no-lines") {
+      headerRowCount = 2;
+    } else if (rawRows.length > 0) {
+      const hasFirstRowSpanner = $2(rawRows[0]).children("td, th").toArray().some((cell) => {
+        const cs = parseInt($2(cell).attr("colspan") || "1", 10);
+        return !isNaN(cs) && cs > 1;
+      });
+      if (hasFirstRowSpanner) {
+        headerRowCount = 2;
+      }
+    }
+    rawRows.forEach((tr, idx) => {
+      rows.push({ $tr: $2(tr), isHeader: idx < headerRowCount });
+    });
+  }
+  const occupied = [];
+  let applied = false;
+  for (let r = 0; r < rows.length; r++) {
+    if (!occupied[r]) occupied[r] = [];
+    const { $tr, isHeader } = rows[r];
+    let col = 0;
+    $tr.children("td, th").each((_, cell) => {
+      while (occupied[r][col]) col++;
+      const $cell = $2(cell);
+      const cs = Math.max(1, parseInt($cell.attr("colspan") || "1", 10) || 1);
+      const rs = Math.max(1, parseInt($cell.attr("rowspan") || "1", 10) || 1);
+      for (let dr = 0; dr < rs; dr++) {
+        if (!occupied[r + dr]) occupied[r + dr] = [];
+        for (let dc = 0; dc < cs; dc++) {
+          occupied[r + dr][col + dc] = true;
+        }
+      }
+      const align = isHeader ? cleanHeader ? cleanHeader[col] || null : null : cleanBody ? cleanBody[col] || null : null;
+      $cell.removeClass("jatspub-align-left jatspub-align-center jatspub-align-right");
+      if (align) {
+        $cell.addClass(`jatspub-align-${align}`);
+        applied = true;
+      }
+      col += cs;
+    });
+  }
+  return applied;
+}
+function applyTableColumnAlignments($2, $el, opts) {
+  if (!opts.col_align && !opts.col_header_align && !opts.panel_col_align && !opts.panel_col_header_align) {
+    return false;
+  }
+  const $tables = $el.is("table") ? $el : $el.find("> table, .table-responsive > table");
+  if ($tables.length === 0) return false;
+  const headerStyle = resolveEffectiveHeaderStyle(opts);
+  let applied = false;
+  $tables.each((idx, tbl) => {
+    const $tbl = $2(tbl);
+    const panelBody = opts.panel_col_align && opts.panel_col_align[String(idx)];
+    const bodyAligns = Array.isArray(panelBody) ? panelBody : idx === 0 && Array.isArray(opts.col_align) ? opts.col_align : null;
+    const panelHeader = opts.panel_col_header_align && opts.panel_col_header_align[String(idx)];
+    const headerAligns = Array.isArray(panelHeader) ? panelHeader : idx === 0 && Array.isArray(opts.col_header_align) ? opts.col_header_align : null;
+    if (applyColumnAlignmentsToTable($2, $tbl, bodyAligns, headerAligns, headerStyle)) {
+      applied = true;
+    }
+  });
+  return applied;
+}
 function applyElementOffset($2, $el, rawOffset) {
   const steps = parseInt(String(rawOffset), 10);
   if (isNaN(steps) || steps === 0 || $el.length === 0) {
@@ -51215,6 +51320,7 @@ function applyPdfConfig($2, config, xmlContent = "") {
     }
   }
   let hasCustomColWidths = false;
+  let hasCustomColAligns = false;
   if (config.elements) {
     for (const [id, opts] of Object.entries(config.elements)) {
       if (!opts) continue;
@@ -51223,11 +51329,17 @@ function applyPdfConfig($2, config, xmlContent = "") {
       if (opts.style) {
         $el.addClass(opts.style);
       }
-      if (opts.no_header_inner_lines) {
-        $el.addClass("no-header-inner-lines");
+      const headerStyle = resolveEffectiveHeaderStyle(opts);
+      if (headerStyle === "single") {
+        $el.addClass("header-single no-header-inner-lines");
+      } else if (headerStyle === "double-no-lines") {
+        $el.addClass("header-double-no-lines");
       }
       if (applyTableColumnWidths($2, $el, opts)) {
         hasCustomColWidths = true;
+      }
+      if (applyTableColumnAlignments($2, $el, opts)) {
+        hasCustomColAligns = true;
       }
       if (!isNonPrintTarget && opts.offset !== void 0 && opts.offset !== "") {
         applyElementOffset($2, $el, opts.offset);
@@ -51246,6 +51358,24 @@ function applyPdfConfig($2, config, xmlContent = "") {
           overflow-wrap: break-word;
           word-wrap: break-word;
         }
+      </style>
+    `);
+  }
+  if (hasCustomColAligns) {
+    head.append(`
+      <style>
+        table th.jatspub-align-left,
+        table td.jatspub-align-left { text-align: left !important; }
+        table th.jatspub-align-center,
+        table td.jatspub-align-center { text-align: center !important; }
+        table th.jatspub-align-right,
+        table td.jatspub-align-right { text-align: right !important; }
+        table th.jatspub-align-left p,
+        table td.jatspub-align-left p { text-align: left !important; text-align-last: left !important; text-indent: 0 !important; }
+        table th.jatspub-align-center p,
+        table td.jatspub-align-center p { text-align: center !important; text-align-last: center !important; text-indent: 0 !important; }
+        table th.jatspub-align-right p,
+        table td.jatspub-align-right p { text-align: right !important; text-align-last: right !important; text-indent: 0 !important; }
       </style>
     `);
   }
@@ -52369,7 +52499,8 @@ function buildEpubXhtml(rawHtml, meta, cssFilename) {
     const $tbl = $2(el);
     const hasThead = $tbl.children("thead").length > 0;
     $tbl.addClass(hasThead ? "has-thead" : "no-thead");
-    if (!hasThead && !$tbl.hasClass("no-header-inner-lines") && $tbl.closest(".no-header-inner-lines").length === 0) {
+    const suppressAutoSpanner = $tbl.hasClass("header-single") || $tbl.hasClass("no-header-inner-lines") || $tbl.hasClass("header-double-no-lines") || $tbl.closest(".header-single, .no-header-inner-lines, .header-double-no-lines").length > 0;
+    if (!hasThead && !suppressAutoSpanner) {
       const firstRow = $tbl.find("tbody > tr").first();
       if (firstRow.children("td[colspan], th[colspan]").length > 0) {
         $tbl.addClass("has-spanner");
