@@ -51132,6 +51132,16 @@ function normalizeAlignValue(raw) {
   }
   return null;
 }
+function normalizeValignValue(raw) {
+  if (raw === "top" || raw === "bottom") return raw;
+  if (raw === "middle" || raw === "center") return "middle";
+  return null;
+}
+function normalizeIndentValue(raw) {
+  const n = parseInt(String(raw ?? ""), 10);
+  if (isNaN(n) || n <= 0) return 0;
+  return Math.min(6, n);
+}
 function resolveEffectiveHeaderStyle(opts) {
   if (opts.header_style === "single" || opts.header_style === "double-no-lines") {
     return opts.header_style;
@@ -51141,12 +51151,15 @@ function resolveEffectiveHeaderStyle(opts) {
   }
   return null;
 }
-function applyColumnAlignmentsToTable($2, $table, bodyAligns, headerAligns, headerStyle) {
+function applyColumnAlignmentsToTable($2, $table, bodyAligns, headerAligns, cellStyles, headerStyle) {
   const cleanBody = Array.isArray(bodyAligns) ? bodyAligns.map(normalizeAlignValue) : null;
   const cleanHeader = Array.isArray(headerAligns) ? headerAligns.map(normalizeAlignValue) : null;
   const hasBody = !!(cleanBody && cleanBody.some(Boolean));
   const hasHeader = !!(cleanHeader && cleanHeader.some(Boolean));
-  if (!hasBody && !hasHeader) return false;
+  const hasCells = !!(cellStyles && typeof cellStyles === "object" && Object.keys(cellStyles).length > 0);
+  if (!hasBody && !hasHeader && !hasCells) {
+    return { align: false, valign: false, indent: false };
+  }
   const hasThead = $table.children("thead").length > 0;
   const rows = [];
   if (hasThead) {
@@ -51184,7 +51197,7 @@ function applyColumnAlignmentsToTable($2, $table, bodyAligns, headerAligns, head
     });
   }
   const occupied = [];
-  let applied = false;
+  const used = { align: false, valign: false, indent: false };
   for (let r = 0; r < rows.length; r++) {
     if (!occupied[r]) occupied[r] = [];
     const { $tr, isHeader } = rows[r];
@@ -51200,36 +51213,55 @@ function applyColumnAlignmentsToTable($2, $table, bodyAligns, headerAligns, head
           occupied[r + dr][col + dc] = true;
         }
       }
-      const align = isHeader ? cleanHeader ? cleanHeader[col] || null : null : cleanBody ? cleanBody[col] || null : null;
+      const cellKey = `${r},${col}`;
+      const cellCfg = hasCells && cellStyles ? cellStyles[cellKey] : void 0;
+      const colAlign = isHeader ? cleanHeader ? cleanHeader[col] || null : null : cleanBody ? cleanBody[col] || null : null;
+      const cellAlign = cellCfg ? normalizeAlignValue(cellCfg.align) : null;
+      const finalAlign = cellAlign || colAlign;
       $cell.removeClass("jatspub-align-left jatspub-align-center jatspub-align-right");
-      if (align) {
-        $cell.addClass(`jatspub-align-${align}`);
-        applied = true;
+      if (finalAlign) {
+        $cell.addClass(`jatspub-align-${finalAlign}`);
+        used.align = true;
+      }
+      const valign = cellCfg ? normalizeValignValue(cellCfg.valign) : null;
+      $cell.removeClass("jatspub-valign-top jatspub-valign-middle jatspub-valign-bottom");
+      if (valign) {
+        $cell.addClass(`jatspub-valign-${valign}`);
+        used.valign = true;
+      }
+      const indent = cellCfg ? normalizeIndentValue(cellCfg.indent) : 0;
+      $cell.removeClass("jatspub-indent-1 jatspub-indent-2 jatspub-indent-3 jatspub-indent-4 jatspub-indent-5 jatspub-indent-6");
+      if (indent > 0) {
+        $cell.addClass(`jatspub-indent-${indent}`);
+        used.indent = true;
       }
       col += cs;
     });
   }
-  return applied;
+  return used;
 }
 function applyTableColumnAlignments($2, $el, opts) {
-  if (!opts.col_align && !opts.col_header_align && !opts.panel_col_align && !opts.panel_col_header_align) {
-    return false;
+  const result = { align: false, valign: false, indent: false };
+  if (!opts.col_align && !opts.col_header_align && !opts.panel_col_align && !opts.panel_col_header_align && !opts.cells && !opts.panel_cells) {
+    return result;
   }
   const $tables = $el.is("table") ? $el : $el.find("> table, .table-responsive > table");
-  if ($tables.length === 0) return false;
+  if ($tables.length === 0) return result;
   const headerStyle = resolveEffectiveHeaderStyle(opts);
-  let applied = false;
   $tables.each((idx, tbl) => {
     const $tbl = $2(tbl);
     const panelBody = opts.panel_col_align && opts.panel_col_align[String(idx)];
     const bodyAligns = Array.isArray(panelBody) ? panelBody : idx === 0 && Array.isArray(opts.col_align) ? opts.col_align : null;
     const panelHeader = opts.panel_col_header_align && opts.panel_col_header_align[String(idx)];
     const headerAligns = Array.isArray(panelHeader) ? panelHeader : idx === 0 && Array.isArray(opts.col_header_align) ? opts.col_header_align : null;
-    if (applyColumnAlignmentsToTable($2, $tbl, bodyAligns, headerAligns, headerStyle)) {
-      applied = true;
-    }
+    const panelCellMap = opts.panel_cells && opts.panel_cells[String(idx)];
+    const cellStyles = panelCellMap && typeof panelCellMap === "object" ? panelCellMap : idx === 0 && opts.cells && typeof opts.cells === "object" ? opts.cells : null;
+    const used = applyColumnAlignmentsToTable($2, $tbl, bodyAligns, headerAligns, cellStyles, headerStyle);
+    if (used.align) result.align = true;
+    if (used.valign) result.valign = true;
+    if (used.indent) result.indent = true;
   });
-  return applied;
+  return result;
 }
 function applyElementOffset($2, $el, rawOffset) {
   const steps = parseInt(String(rawOffset), 10);
@@ -51321,6 +51353,8 @@ function applyPdfConfig($2, config, xmlContent = "") {
   }
   let hasCustomColWidths = false;
   let hasCustomColAligns = false;
+  let hasCustomCellValigns = false;
+  let hasCustomCellIndents = false;
   if (config.elements) {
     for (const [id, opts] of Object.entries(config.elements)) {
       if (!opts) continue;
@@ -51338,9 +51372,10 @@ function applyPdfConfig($2, config, xmlContent = "") {
       if (applyTableColumnWidths($2, $el, opts)) {
         hasCustomColWidths = true;
       }
-      if (applyTableColumnAlignments($2, $el, opts)) {
-        hasCustomColAligns = true;
-      }
+      const cellUsed = applyTableColumnAlignments($2, $el, opts);
+      if (cellUsed.align) hasCustomColAligns = true;
+      if (cellUsed.valign) hasCustomCellValigns = true;
+      if (cellUsed.indent) hasCustomCellIndents = true;
       if (!isNonPrintTarget && opts.offset !== void 0 && opts.offset !== "") {
         applyElementOffset($2, $el, opts.offset);
       }
@@ -51361,9 +51396,10 @@ function applyPdfConfig($2, config, xmlContent = "") {
       </style>
     `);
   }
-  if (hasCustomColAligns) {
-    head.append(`
-      <style>
+  if (hasCustomColAligns || hasCustomCellValigns || hasCustomCellIndents) {
+    let cellCss = "";
+    if (hasCustomColAligns) {
+      cellCss += `
         table th.jatspub-align-left,
         table td.jatspub-align-left { text-align: left !important; }
         table th.jatspub-align-center,
@@ -51376,8 +51412,30 @@ function applyPdfConfig($2, config, xmlContent = "") {
         table td.jatspub-align-center p { text-align: center !important; text-align-last: center !important; text-indent: 0 !important; }
         table th.jatspub-align-right p,
         table td.jatspub-align-right p { text-align: right !important; text-align-last: right !important; text-indent: 0 !important; }
-      </style>
-    `);
+      `;
+    }
+    if (hasCustomCellValigns) {
+      cellCss += `
+        table th.jatspub-valign-top,
+        table td.jatspub-valign-top { vertical-align: top !important; }
+        table th.jatspub-valign-middle,
+        table td.jatspub-valign-middle { vertical-align: middle !important; }
+        table th.jatspub-valign-bottom,
+        table td.jatspub-valign-bottom { vertical-align: bottom !important; }
+      `;
+    }
+    if (hasCustomCellIndents) {
+      cellCss += `
+        table th.jatspub-indent-1, table td.jatspub-indent-1 { padding-left: 1.5em !important; }
+        table th.jatspub-indent-2, table td.jatspub-indent-2 { padding-left: 3em !important; }
+        table th.jatspub-indent-3, table td.jatspub-indent-3 { padding-left: 4.5em !important; }
+        table th.jatspub-indent-4, table td.jatspub-indent-4 { padding-left: 6em !important; }
+        table th.jatspub-indent-5, table td.jatspub-indent-5 { padding-left: 7.5em !important; }
+        table th.jatspub-indent-6, table td.jatspub-indent-6 { padding-left: 9em !important; }
+        table :is(th, td)[class*="jatspub-indent-"] p { text-indent: 0 !important; }
+      `;
+    }
+    head.append(`<style>${cellCss}</style>`);
   }
   const resolvedIssueTitle = config.issue_title ? (resolveDynamicText(config.issue_title, $2, xmlDoc) || "").trim() : "";
   const dynamicExtraVars = {
