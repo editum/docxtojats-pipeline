@@ -51889,6 +51889,262 @@ function applyCaptionPositions($2, config) {
   }
 }
 
+// src/pipeline/numbering.ts
+var VALID_NUMBERING_STYLES = /* @__PURE__ */ new Set(["1", "a", "A", "i", "I"]);
+function normalizeNumberingStyle(raw) {
+  if (typeof raw === "string" && VALID_NUMBERING_STYLES.has(raw)) {
+    return raw;
+  }
+  return "1";
+}
+function normalizeAppendixNumbering(raw) {
+  if (raw === false || raw === "none" || raw === "false" || raw === "") {
+    return "none";
+  }
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (trimmed === "none") return "none";
+    if (/^[1aAiI][^1aAiI]*[1aAiI]$/.test(trimmed)) {
+      return trimmed;
+    }
+  }
+  return "A1";
+}
+function formatCounter(n, style) {
+  const num = Math.max(1, Math.floor(n));
+  if (style === "1") {
+    return String(num);
+  }
+  if (style === "a" || style === "A") {
+    let val2 = num;
+    let out = "";
+    const baseCode = style === "A" ? 65 : 97;
+    while (val2 > 0) {
+      val2 -= 1;
+      out = String.fromCharCode(baseCode + val2 % 26) + out;
+      val2 = Math.floor(val2 / 26);
+    }
+    return out;
+  }
+  const pairs = [
+    [1e3, "M"],
+    [900, "CM"],
+    [500, "D"],
+    [400, "CD"],
+    [100, "C"],
+    [90, "XC"],
+    [50, "L"],
+    [40, "XL"],
+    [10, "X"],
+    [9, "IX"],
+    [5, "V"],
+    [4, "IV"],
+    [1, "I"]
+  ];
+  let rem = num;
+  let roman = "";
+  for (const [value, symbol] of pairs) {
+    while (rem >= value) {
+      roman += symbol;
+      rem -= value;
+    }
+  }
+  return style === "i" ? roman.toLowerCase() : roman;
+}
+function formatAppendixCounter(appendixIndex, itemIndex, pattern) {
+  const m = pattern.match(/^([1aAiI])([^1aAiI]*)([1aAiI])$/);
+  if (!m) {
+    return formatCounter(appendixIndex, "A") + formatCounter(itemIndex, "1");
+  }
+  const appStyle = m[1];
+  const sep = m[2];
+  const itemStyle = m[3];
+  return formatCounter(appendixIndex, appStyle) + sep + formatCounter(itemIndex, itemStyle);
+}
+var TOKEN_CORE = "(?:[A-Za-z]{1,2}[-.]?)?\\d+|[IVXLCDM]+|[ivxlcdm]+|[A-Za-z]";
+var BARE_TOKEN_RE = new RegExp(`^(${TOKEN_CORE})$`);
+var TRAILING_TOKEN_RE = new RegExp(`^(.+?\\s+)(${TOKEN_CORE})$`);
+function rewriteLabelText(rawText, newToken) {
+  const trimmed = rawText.trim();
+  if (!trimmed) {
+    return { text: newToken, oldToken: "" };
+  }
+  const punctMatch = trimmed.match(/([.:]+)$/);
+  const trailingPunct = punctMatch ? punctMatch[1] : "";
+  const core = trailingPunct ? trimmed.slice(0, -trailingPunct.length).trimEnd() : trimmed;
+  const bareMatch = core.match(BARE_TOKEN_RE);
+  if (bareMatch) {
+    return { text: newToken + trailingPunct, oldToken: bareMatch[1] };
+  }
+  const trailMatch = core.match(TRAILING_TOKEN_RE);
+  if (trailMatch) {
+    return { text: trailMatch[1] + newToken + trailingPunct, oldToken: trailMatch[2] };
+  }
+  return { text: `${core} ${newToken}${trailingPunct}`, oldToken: "" };
+}
+function escapeRegExp(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+var PREFIXED_XREF_RE = /^(\s*(?:Tablas?|Tables?|Tabs?\.?|Cuadros?|Figuras?|Figures?|Figs?\.?|Gr[aá]ficos?|Graphs?|Charts?)\s+)((?:[A-Za-z]{1,2}[-.]?)?\d+|[IVXLCDM]+|[ivxlcdm]+|[A-Za-z])([a-z])?(?=[\s.:,;)\]]|$)/i;
+var BARE_NUM_WITH_OPTIONAL_PANEL_RE = /^(\s*)((?:[A-Za-z]{1,2}[-.]?)?\d+|[IVXLCDM]+)([a-z])?(\s*)$/;
+var BARE_SINGLE_LOWER_OR_ROMAN_RE = /^(\s*)([ivxlcdm]+|[a-z])(\s*)$/;
+function rewriteXrefText(rawText, newToken, oldToken, panelSuffix) {
+  const prefMatch = rawText.match(PREFIXED_XREF_RE);
+  if (prefMatch) {
+    const baseToken = prefMatch[2];
+    let suffix = prefMatch[3] || "";
+    if (suffix && /^[a-z]+$/.test(baseToken)) {
+      suffix = "";
+    }
+    const replacement = newToken + (suffix || panelSuffix || "");
+    const fullPrefix = prefMatch[1];
+    const matchedLen = prefMatch[0].length;
+    return fullPrefix + replacement + rawText.slice(matchedLen);
+  }
+  const bareNumMatch = rawText.match(BARE_NUM_WITH_OPTIONAL_PANEL_RE);
+  if (bareNumMatch) {
+    const suffix = bareNumMatch[3] || panelSuffix || "";
+    return bareNumMatch[1] + newToken + suffix + bareNumMatch[4];
+  }
+  const bareLowerMatch = rawText.match(BARE_SINGLE_LOWER_OR_ROMAN_RE);
+  if (bareLowerMatch) {
+    return bareLowerMatch[1] + newToken + (panelSuffix || "") + bareLowerMatch[3];
+  }
+  if (oldToken) {
+    const re = new RegExp(`(^|[^A-Za-z0-9])(${escapeRegExp(oldToken)})(?=$|[^A-Za-z0-9])`);
+    if (re.test(rawText)) {
+      return rawText.replace(re, `$1${newToken}${panelSuffix || ""}`);
+    }
+  }
+  return rawText;
+}
+function processNumbering($2, config) {
+  const tableStyle = normalizeNumberingStyle(config.table_numbering);
+  const figureStyle = normalizeNumberingStyle(config.figure_numbering);
+  const appendixPattern = normalizeAppendixNumbering(
+    config.appendix_numbering !== void 0 ? config.appendix_numbering : "A1"
+  );
+  const restartInAppendices = appendixPattern !== "none";
+  const appendixIndexMap = /* @__PURE__ */ new Map();
+  $2("section.appendix").each((idx, el) => {
+    appendixIndexMap.set(el, idx + 1);
+  });
+  const targetMap = /* @__PURE__ */ new Map();
+  let bodyTableCount = 0;
+  const appTableCounts = /* @__PURE__ */ new Map();
+  $2("section.table-wrap").each((_, el) => {
+    const $wrap = $2(el);
+    if ($wrap.closest(".table-panel").length > 0) {
+      return;
+    }
+    let $labelEl = $wrap.children("p.table-label").find("strong").first();
+    if ($labelEl.length === 0) {
+      $labelEl = $wrap.children("p.table-label").first();
+    }
+    if ($labelEl.length === 0) {
+      $labelEl = $wrap.children("p.table-caption").children("strong.table-label").first();
+    }
+    if ($labelEl.length === 0) {
+      return;
+    }
+    const $app = $wrap.closest("section.appendix");
+    const appIdx = $app.length > 0 ? appendixIndexMap.get($app[0]) : void 0;
+    let newToken;
+    if (restartInAppendices && appIdx !== void 0) {
+      const next2 = (appTableCounts.get(appIdx) || 0) + 1;
+      appTableCounts.set(appIdx, next2);
+      newToken = formatAppendixCounter(appIdx, next2, appendixPattern);
+    } else {
+      bodyTableCount += 1;
+      newToken = formatCounter(bodyTableCount, tableStyle);
+    }
+    const rawLabel = $labelEl.text();
+    const { text: updatedLabel, oldToken } = rewriteLabelText(rawLabel, newToken);
+    $labelEl.text(updatedLabel);
+    const id = $wrap.attr("id");
+    if (id) {
+      targetMap.set(id, { oldToken, newToken });
+    }
+    if ($wrap.hasClass("table-wrap-group")) {
+      $wrap.children(".table-panel").each((pIdx, panelEl) => {
+        const $panel = $2(panelEl);
+        const panelId = $panel.attr("id");
+        if (!panelId || targetMap.has(panelId)) return;
+        const suffixMatch = panelId.match(/([a-z])$/);
+        const panelSuffix = suffixMatch ? suffixMatch[1] : formatCounter(pIdx + 1, "a");
+        targetMap.set(panelId, { oldToken, newToken, panelSuffix });
+      });
+    }
+  });
+  let bodyFigureCount = 0;
+  const appFigureCounts = /* @__PURE__ */ new Map();
+  $2("figure").each((_, el) => {
+    const $fig = $2(el);
+    let $labelEl = $fig.children("p.fig-label").find("strong").first();
+    if ($labelEl.length === 0) {
+      $labelEl = $fig.children("p.fig-label").first();
+    }
+    if ($labelEl.length === 0) {
+      $labelEl = $fig.children("figcaption.fig-caption").children("strong.fig-label").first();
+    }
+    if ($labelEl.length === 0) {
+      return;
+    }
+    const $app = $fig.closest("section.appendix");
+    const appIdx = $app.length > 0 ? appendixIndexMap.get($app[0]) : void 0;
+    let newToken;
+    if (restartInAppendices && appIdx !== void 0) {
+      const next2 = (appFigureCounts.get(appIdx) || 0) + 1;
+      appFigureCounts.set(appIdx, next2);
+      newToken = formatAppendixCounter(appIdx, next2, appendixPattern);
+    } else {
+      bodyFigureCount += 1;
+      newToken = formatCounter(bodyFigureCount, figureStyle);
+    }
+    const rawLabel = $labelEl.text();
+    const { text: updatedLabel, oldToken } = rewriteLabelText(rawLabel, newToken);
+    $labelEl.text(updatedLabel);
+    const id = $fig.attr("id");
+    if (id) {
+      targetMap.set(id, { oldToken, newToken });
+    }
+  });
+  if (targetMap.size === 0) {
+    return;
+  }
+  $2('a[href^="#"]').each((_, el) => {
+    const $a = $2(el);
+    if ($a.closest(".table-label, .fig-label").length > 0) {
+      return;
+    }
+    const href = $a.attr("href") || "";
+    const targetId = href.slice(1);
+    const info = targetMap.get(targetId);
+    if (!info) {
+      return;
+    }
+    const children2 = $a.contents();
+    const hasElementChildren = children2.toArray().some((node) => node.type === "tag");
+    if (!hasElementChildren) {
+      const orig = $a.text();
+      const updated = rewriteXrefText(orig, info.newToken, info.oldToken, info.panelSuffix);
+      if (updated !== orig) {
+        $a.text(updated);
+      }
+    } else {
+      let replaced = false;
+      children2.each((_2, node) => {
+        if (replaced || node.type !== "text" || typeof node.data !== "string") return;
+        const updated = rewriteXrefText(node.data, info.newToken, info.oldToken, info.panelSuffix);
+        if (updated !== node.data) {
+          node.data = updated;
+          replaced = true;
+        }
+      });
+    }
+  });
+}
+
 // src/pipeline/notes.ts
 function processNotes($2, config) {
   const noteTag = config["note-tag"] ?? config.note_tag;
@@ -52141,6 +52397,21 @@ function resolveHtmlRenderConfig(config) {
   } else if (config.figure_caption_position !== void 0) {
     resolved.figure_caption_position = config.figure_caption_position;
   }
+  if (htmlBlock.table_numbering !== void 0) {
+    resolved.table_numbering = htmlBlock.table_numbering;
+  } else if (config.table_numbering !== void 0) {
+    resolved.table_numbering = config.table_numbering;
+  }
+  if (htmlBlock.figure_numbering !== void 0) {
+    resolved.figure_numbering = htmlBlock.figure_numbering;
+  } else if (config.figure_numbering !== void 0) {
+    resolved.figure_numbering = config.figure_numbering;
+  }
+  if (htmlBlock.appendix_numbering !== void 0) {
+    resolved.appendix_numbering = htmlBlock.appendix_numbering;
+  } else if (config.appendix_numbering !== void 0) {
+    resolved.appendix_numbering = config.appendix_numbering;
+  }
   if (htmlBlock.elements && Object.keys(htmlBlock.elements).length > 0) {
     resolved.elements = htmlBlock.elements;
   }
@@ -52170,6 +52441,21 @@ function resolveEpubRenderConfig(config) {
     resolved.figure_caption_position = epubBlock.figure_caption_position;
   } else if (config.figure_caption_position !== void 0) {
     resolved.figure_caption_position = config.figure_caption_position;
+  }
+  if (epubBlock.table_numbering !== void 0) {
+    resolved.table_numbering = epubBlock.table_numbering;
+  } else if (config.table_numbering !== void 0) {
+    resolved.table_numbering = config.table_numbering;
+  }
+  if (epubBlock.figure_numbering !== void 0) {
+    resolved.figure_numbering = epubBlock.figure_numbering;
+  } else if (config.figure_numbering !== void 0) {
+    resolved.figure_numbering = config.figure_numbering;
+  }
+  if (epubBlock.appendix_numbering !== void 0) {
+    resolved.appendix_numbering = epubBlock.appendix_numbering;
+  } else if (config.appendix_numbering !== void 0) {
+    resolved.appendix_numbering = config.appendix_numbering;
   }
   if (epubBlock.elements && Object.keys(epubBlock.elements).length > 0) {
     resolved.elements = epubBlock.elements;
@@ -52261,6 +52547,7 @@ async function processHtml(fragmentPath, shellPath, outputPath, assetManager, op
   const injectTarget = $2("body");
   injectTarget.append(fragmentHtml);
   applyPdfConfig($2, config, xmlContent);
+  processNumbering($2, config);
   processNotes($2, config);
   normalizeCitationParentheses($2);
   const images = $2("img");
