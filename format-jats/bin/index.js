@@ -51142,6 +51142,20 @@ function normalizeIndentValue(raw) {
   if (isNaN(n) || n <= 0) return 0;
   return Math.min(6, n);
 }
+var CELL_BORDER_SIDES = ["top", "right", "bottom", "left"];
+function normalizeCellBorders(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw;
+  const out = {};
+  let hasAny = false;
+  for (const side of CELL_BORDER_SIDES) {
+    if (obj[side] === true || obj[side] === false) {
+      out[side] = obj[side];
+      hasAny = true;
+    }
+  }
+  return hasAny ? out : null;
+}
 function resolveEffectiveHeaderStyle(opts) {
   if (opts.header_style === "single" || opts.header_style === "double-no-lines") {
     return opts.header_style;
@@ -51158,7 +51172,7 @@ function applyColumnAlignmentsToTable($2, $table, bodyAligns, headerAligns, cell
   const hasHeader = !!(cleanHeader && cleanHeader.some(Boolean));
   const hasCells = !!(cellStyles && typeof cellStyles === "object" && Object.keys(cellStyles).length > 0);
   if (!hasBody && !hasHeader && !hasCells) {
-    return { align: false, valign: false, indent: false };
+    return { align: false, valign: false, indent: false, borders: false };
   }
   const hasThead = $table.children("thead").length > 0;
   const rows = [];
@@ -51197,7 +51211,7 @@ function applyColumnAlignmentsToTable($2, $table, bodyAligns, headerAligns, cell
     });
   }
   const occupied = [];
-  const used = { align: false, valign: false, indent: false };
+  const used = { align: false, valign: false, indent: false, borders: false };
   for (let r = 0; r < rows.length; r++) {
     if (!occupied[r]) occupied[r] = [];
     const { $tr, isHeader } = rows[r];
@@ -51235,13 +51249,26 @@ function applyColumnAlignmentsToTable($2, $table, bodyAligns, headerAligns, cell
         $cell.addClass(`jatspub-indent-${indent}`);
         used.indent = true;
       }
+      const borders = cellCfg ? normalizeCellBorders(cellCfg.borders) : null;
+      $cell.removeClass("jatspub-b-top jatspub-b-right jatspub-b-bottom jatspub-b-left jatspub-nb-top jatspub-nb-right jatspub-nb-bottom jatspub-nb-left");
+      if (borders) {
+        for (const side of CELL_BORDER_SIDES) {
+          if (borders[side] === true) {
+            $cell.addClass(`jatspub-b-${side}`);
+            used.borders = true;
+          } else if (borders[side] === false) {
+            $cell.addClass(`jatspub-nb-${side}`);
+            used.borders = true;
+          }
+        }
+      }
       col += cs;
     });
   }
   return used;
 }
 function applyTableColumnAlignments($2, $el, opts) {
-  const result = { align: false, valign: false, indent: false };
+  const result = { align: false, valign: false, indent: false, borders: false };
   if (!opts.col_align && !opts.col_header_align && !opts.panel_col_align && !opts.panel_col_header_align && !opts.cells && !opts.panel_cells) {
     return result;
   }
@@ -51260,6 +51287,7 @@ function applyTableColumnAlignments($2, $el, opts) {
     if (used.align) result.align = true;
     if (used.valign) result.valign = true;
     if (used.indent) result.indent = true;
+    if (used.borders) result.borders = true;
   });
   return result;
 }
