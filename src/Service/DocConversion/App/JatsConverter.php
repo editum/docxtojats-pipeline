@@ -6,6 +6,7 @@ use App\Service\Automark\App\Automark;
 use App\Service\Automark\App\CslGenerator;
 use App\Service\DocConversion\Dom\DocConversionHandler;
 use App\Service\DocConversion\Dom\DocxToJats;
+use App\Service\DocConversion\Dom\JatsXmlPatchApplier;
 use Psr\Log\LoggerInterface;
 
 final class JatsConverter
@@ -19,6 +20,7 @@ final class JatsConverter
     private FileWriter $fileWriter;
     private LoggerInterface $logger;
     private ?DocxGraphicsRasterizer $graphicsRasterizer;
+    private ?JatsXmlPatchApplier $xmlPatchApplier;
 
     public function __construct(
         JatsConverterOptions $options,
@@ -29,7 +31,8 @@ final class JatsConverter
         PdfConverter $pdfConverter,
         FileWriter $fileWriter,
         LoggerInterface $logger,
-        ?DocxGraphicsRasterizer $graphicsRasterizer = null
+        ?DocxGraphicsRasterizer $graphicsRasterizer = null,
+        ?JatsXmlPatchApplier $xmlPatchApplier = null
     ){
         $this->options = $options;
         $this->conversionHandler = $conversionHandler;
@@ -40,6 +43,7 @@ final class JatsConverter
         $this->fileWriter = $fileWriter;
         $this->logger = $logger;
         $this->graphicsRasterizer = $graphicsRasterizer;
+        $this->xmlPatchApplier = $xmlPatchApplier;
     }
 
     /**
@@ -167,6 +171,20 @@ final class JatsConverter
                 );
             }
 
+            // STEP 8: replay structured XML patches from editor catalog
+            $xmlPatchesReport = null;
+            if (! empty($this->options->xmlPatches)) {
+                $this->logger->debug('Applying '.count($this->options->xmlPatches).' XML patches...');
+                $applier = $this->xmlPatchApplier ?? new JatsXmlPatchApplier();
+                $xmlPatchesReport = $applier->apply($docxToJats->jatsDom, $this->options->xmlPatches);
+                if ($xmlPatchesReport['invalid'] > 0) {
+                    $this->logger->warning('XML patch replay finished with invalid patches', [
+                        'applied' => $xmlPatchesReport['applied'],
+                        'invalid' => $xmlPatchesReport['invalid'],
+                    ]);
+                }
+            }
+
             // Prepare files, the xml name depends if it will be archived or not
             $files = [];
             $files[$this->options->archive ? $filename.'.xml' : pathinfo($output)['basename']] = $docxToJats->getContents();
@@ -174,6 +192,9 @@ final class JatsConverter
 
             if ($csl) {
                 $files[$filename.'.json'] = json_encode($csl, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+            }
+            if ($xmlPatchesReport !== null) {
+                $files['xml_patches_report.json'] = json_encode($xmlPatchesReport, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
             }
 
             // Write to fs or archive

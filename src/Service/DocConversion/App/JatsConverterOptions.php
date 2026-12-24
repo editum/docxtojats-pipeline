@@ -38,6 +38,7 @@ final class JatsConverterOptions
     const REMOVE_SECTIONMS                  = 'remove-sections';
     const APPENDIX_SECTIONS                 = 'appendix-sections';
     const UNGROUP_TABLES                    = 'ungroup-tables';
+    const XML_PATCHES_FILE                  = 'xml-patches-file';
 
     const K_DESCRIPTION                     = 'description';
     const K_INVALID_ARGUMENT                = 'invalidArgument';
@@ -60,6 +61,8 @@ final class JatsConverterOptions
     public array $removeSectionsIds             = [];
     public array $appendixSectionsIds           = [];
     public array $ungroupTablesIds              = [];
+    public ?string $xmlPatchesFile              = null;
+    public ?array $xmlPatches                   = null;
 
     // Automark citations options
     public ?array $csl                          = null;
@@ -269,6 +272,36 @@ final class JatsConverterOptions
                     $this->ungroupTablesIds = array_values(array_filter(array_map('trim', $value), function ($id) {
                         return $id !== '';
                     }));
+                },
+            ],
+            self::XML_PATCHES_FILE => [
+                self::K_DESCRIPTION         => 'JSON file with structured XML patches (edit_content, edit_attrs, insert_element, delete_element) to replay onto the generated JATS XML.',
+                self::K_INVALID_ARGUMENT    => self::XML_PATCHES_FILE.' only accepts a valid JSON file',
+                self::K_SHORTCUT            => null,
+                self::K_DEFAULT             => $this->xmlPatchesFile,
+                self::K_VALUE               => &$this->xmlPatchesFile,
+                self::K_SET                 => function($value): void {
+                    if (is_null($value) || empty($value)) {
+                        $this->xmlPatchesFile = $this->xmlPatches = null;
+                        return;
+                    }
+                    if (is_array($value)) {
+                        $this->xmlPatchesFile = null;
+                        $this->xmlPatches = $value;
+                        return;
+                    }
+                    if (! is_string($value)) {
+                        throw new InvalidArgumentException($this->getInvalidArgumentMessage(self::XML_PATCHES_FILE));
+                    }
+                    $this->checkFileExists($value);
+                    $decoded = json_decode((string) file_get_contents($value), true);
+                    if (json_last_error() !== JSON_ERROR_NONE || ! is_array($decoded)) {
+                        throw new InvalidArgumentException('Error decoding XML patches file: '.$value);
+                    }
+                    $this->xmlPatches = (isset($decoded['xmlPatches']) && is_array($decoded['xmlPatches']))
+                        ? $decoded['xmlPatches']
+                        : $decoded;
+                    $this->xmlPatchesFile = $value;
                 },
             ],
             self::FRONT_XML_FILE => [

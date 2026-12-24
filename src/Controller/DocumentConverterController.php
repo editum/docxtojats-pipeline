@@ -173,6 +173,10 @@ class DocumentConverterController extends AbstractController implements LoggerAw
                 if ($frontFile = $form->get(JatsConverterOptions::FRONT_XML_FILE)->getData()) {
                     $options->set(JatsConverterOptions::FRONT_XML_FILE, $frontFile->getPathname());
                 }
+                /** @var UploadedFile $xmlPatchesFile the uploaded JSON file with XML patches */
+                if ($xmlPatchesFile = $form->get(JatsConverterOptions::XML_PATCHES_FILE)->getData()) {
+                    $options->set(JatsConverterOptions::XML_PATCHES_FILE, $xmlPatchesFile->getPathname());
+                }
                 $inputFile = $file->getPathname();
                 $outputFile = pathinfo($file->getClientOriginalName())['filename'].'.zip';
                 $options->archive = true;

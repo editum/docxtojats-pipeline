@@ -153,6 +153,22 @@ class DocToJatsFormType extends AbstractType
                 'label' => 'Replace figure or table titles with a reference',
                 'help' => $this->jatsConverterOptions->getDescription(JatsConverterOptions::REPLACE_TITLES_WITH_REFERENCES),
                 'required' => false,
+            ])
+            ->add(JatsConverterOptions::XML_PATCHES_FILE, FileType::class, [
+                'label' => 'XML Patches File (optional)',
+                'help' => $this->jatsConverterOptions->getDescription(JatsConverterOptions::XML_PATCHES_FILE),
+                'required' => false,
+                'mapped' => false,
+                'constraints' => [
+                    new Assert\File([
+                        'maxSize' => $this->maxSize.'M',
+                        'mimeTypes' => [
+                            'application/json',
+                            'text/plain',
+                        ],
+                        'mimeTypesMessage' => $this->jatsConverterOptions->getInvalidArgumentMessage(JatsConverterOptions::XML_PATCHES_FILE),
+                    ]),
+                ],
             ]);
     }
 

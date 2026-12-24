@@ -29,6 +29,7 @@ class DocToJatsCommand extends AbstractBatchDocConverterCommand
 
     private ?string $bibliographyFile;
     private ?string $frontFile;
+    private ?string $xmlPatchesFile;
 
     // For remote execution use
     private FormFactoryInterface $formFactory;
@@ -109,6 +110,7 @@ class DocToJatsCommand extends AbstractBatchDocConverterCommand
 
         $this->bibliographyFile = $this->jatsConverterOptions->bibliographyFile ?? $this->jatsConverterOptions->txtBibliographyFile;
         $this->frontFile = $this->jatsConverterOptions->frontFile;
+        $this->xmlPatchesFile = $this->jatsConverterOptions->xmlPatchesFile;
 
         return parent::execute($input, $output);
     }
@@ -165,6 +167,9 @@ class DocToJatsCommand extends AbstractBatchDocConverterCommand
         }
         if ($this->frontFile) {
             $fields[$getFieldFullName(JatsConverterOptions::FRONT_XML_FILE)] = DataPart::fromPath($this->frontFile);
+        }
+        if ($this->xmlPatchesFile) {
+            $fields[$getFieldFullName(JatsConverterOptions::XML_PATCHES_FILE)] = DataPart::fromPath($this->xmlPatchesFile);
         }
 
         return new FormDataPart($fields);
