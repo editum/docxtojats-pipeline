@@ -61,7 +61,7 @@ final class Automark implements LoggerAwareInterface
      * @param bool $generateCitations generate the references for the citations om cslReferences
      * @param bool $setFiguresTitles use next paragraph as title for figures
      * @param bool $setTablesTitles use next paragraph as title for tables
-     * @param bool $replaceTitlesWithReferences for every setTitles, replace the title paragraph with a reference to the figure instead of deleting it
+     * @param bool $replaceTitlesWithReferences @deprecated for every setTitles, replace the title paragraph with a reference to the figure instead of deleting it (handled visually in Lens viewer)
      * @param bool $scieloCompatibility when true, group multi-panel tables inside a single <table-wrap> instead of <table-wrap-group>
      * @param array<string> $ungroupTablesIds table IDs excluded from automatic multi-panel table grouping
      */

@@ -150,7 +150,7 @@ class DocToJatsFormType extends AbstractType
                 'required' => false,
             ])
             ->add(JatsConverterOptions::REPLACE_TITLES_WITH_REFERENCES, CheckboxType::class, [
-                'label' => 'Replace figure or table titles with a reference',
+                'label' => 'Replace figure or table titles with a reference (deprecated)',
                 'help' => $this->jatsConverterOptions->getDescription(JatsConverterOptions::REPLACE_TITLES_WITH_REFERENCES),
                 'required' => false,
             ])

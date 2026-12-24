@@ -34,6 +34,7 @@ final class JatsConverterOptions
     const SET_BIBLIOGRAPHY_MIXED_CITATIONS  = 'set-bibliography-mixed-citations';
     const SET_FIGURE_TITLES                 = 'set-figures-titles';
     const SET_TABLE_TITLES                  = 'set-tables-titles';
+    /** @deprecated Handled visually in Lens viewer; kept only for backward compatibility. */
     const REPLACE_TITLES_WITH_REFERENCES    = 'replace-titles-with-references';
     const REMOVE_SECTIONMS                  = 'remove-sections';
     const APPENDIX_SECTIONS                 = 'appendix-sections';
@@ -74,6 +75,7 @@ final class JatsConverterOptions
     // Automark title options
     public bool $setFiguresTitles               = false;
     public bool $setTablesTitles                = false;
+    /** @deprecated Handled visually in Lens viewer; kept only for backward compatibility. */
     public bool $replaceTitlesWithReferences    = false;
 
     public function __construct(
@@ -341,7 +343,7 @@ final class JatsConverterOptions
                     // TODO check mimetype
                     $this->setFiguresTitles = true;
                     $this->setTablesTitles = true;
-                    $this->replaceTitlesWithReferences = true;
+                    $this->replaceTitlesWithReferences = false;
                     $this->generateScieloMixedCitations = true;
                     $this->citationStyle = $value;
                 }
@@ -432,7 +434,7 @@ final class JatsConverterOptions
                 },
             ],
             self::REPLACE_TITLES_WITH_REFERENCES => [
-                self::K_DESCRIPTION => 'Replace figure or table titles paragraphs that are detected with their corresponding reference. Used in conjunction with --'.self::SET_TABLE_TITLES.' and --'.self::SET_FIGURE_TITLES.'.',
+                self::K_DESCRIPTION => '[DEPRECATED] Replace figure or table titles paragraphs that are detected with their corresponding reference. Used in conjunction with --'.self::SET_TABLE_TITLES.' and --'.self::SET_FIGURE_TITLES.'.',
                 self::K_SHORTCUT    => null,
                 self::K_DEFAULT     => $this->replaceTitlesWithReferences,
                 self::K_VALUE       => &$this->replaceTitlesWithReferences,
