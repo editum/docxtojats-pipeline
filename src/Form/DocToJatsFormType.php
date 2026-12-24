@@ -52,6 +52,12 @@ class DocToJatsFormType extends AbstractType
                 'help' => $this->jatsConverterOptions->getDescription(JatsConverterOptions::NORMALIZE),
                 'required' => false,
             ])
+            // Checkbox: Rasterize embedded graphics, WordArt, and EMF/WMF to PNG
+            ->add(JatsConverterOptions::RASTERIZE_GRAPHICS, CheckboxType::class, [
+                'label' => 'Convert embedded graphics, WordArt and EMF/WMF to PNG',
+                'help' => $this->jatsConverterOptions->getDescription(JatsConverterOptions::RASTERIZE_GRAPHICS),
+                'required' => false,
+            ])
             ->add(JatsConverterOptions::REMOVE_SECTIONMS, TextType::class, [
                 'label' => 'Remove sections (optional)',
                 'help' => $this->jatsConverterOptions->getDescription(JatsConverterOptions::REMOVE_SECTIONMS),

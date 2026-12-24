@@ -18,6 +18,7 @@ final class JatsConverter
     private PdfConverter $pdfConverter;
     private FileWriter $fileWriter;
     private LoggerInterface $logger;
+    private ?DocxGraphicsRasterizer $graphicsRasterizer;
 
     public function __construct(
         JatsConverterOptions $options,
@@ -27,7 +28,8 @@ final class JatsConverter
         DocxConverter $docxConverter,
         PdfConverter $pdfConverter,
         FileWriter $fileWriter,
-        LoggerInterface $logger
+        LoggerInterface $logger,
+        ?DocxGraphicsRasterizer $graphicsRasterizer = null
     ){
         $this->options = $options;
         $this->conversionHandler = $conversionHandler;
@@ -37,6 +39,7 @@ final class JatsConverter
         $this->pdfConverter = $pdfConverter;
         $this->fileWriter = $fileWriter;
         $this->logger = $logger;
+        $this->graphicsRasterizer = $graphicsRasterizer;
     }
 
     /**
@@ -65,6 +68,18 @@ final class JatsConverter
         $outputdir = $outpathinfo['dirname'].DIRECTORY_SEPARATOR;
 
         return $this->conversionHandler->convert($input, $output, $overwrite, function($input, $output) use ($filename, $outputdir): bool {
+            // STEP 0: rasterize embedded graphics/WordArt/EMF/WMF on original DOCX before normalize
+            // so LibreOffice renders Word's original charts/canvases/themes faithfully
+            $rasterizedBeforeNormalize = false;
+            if ($this->options->rasterizeGraphics && $this->graphicsRasterizer && $this->isDocxZip($input)) {
+                $rasterizedFile = $this->conversionHandler->newTmpFile($outputdir.$filename.'_rasterized.docx');
+                if (($this->graphicsRasterizer)($input, $rasterizedFile)) {
+                    $this->logger->debug('Intermediate rasterized DOCX file: '.$rasterizedFile);
+                    $input = $rasterizedFile;
+                }
+                $rasterizedBeforeNormalize = true;
+            }
+
             // STEP 1: normalize document, it will change input
             if ($this->options->normalize) {
                 $normalizedFile = $this->conversionHandler->newTmpFile($outputdir.$filename.'_normalized.docx');
@@ -73,6 +88,15 @@ final class JatsConverter
                     return false;
                 }
                 $input = $normalizedFile;
+            }
+
+            // If input was non-DOCX (e.g. .doc/.odt) and normalized into DOCX, rasterize now
+            if ($this->options->rasterizeGraphics && $this->graphicsRasterizer && ! $rasterizedBeforeNormalize && $this->isDocxZip($input)) {
+                $rasterizedFile = $this->conversionHandler->newTmpFile($outputdir.$filename.'_rasterized.docx');
+                if (($this->graphicsRasterizer)($input, $rasterizedFile)) {
+                    $this->logger->debug('Intermediate rasterized DOCX file (post-normalize): '.$rasterizedFile);
+                    $input = $rasterizedFile;
+                }
             }
 
             // STEP 2: docToJats
@@ -161,5 +185,16 @@ final class JatsConverter
 
             return true;
         });
+    }
+
+    private function isDocxZip(string $filePath): bool
+    {
+        $zip = new \ZipArchive();
+        if ($zip->open($filePath) !== true) {
+            return false;
+        }
+        $hasDocXml = ($zip->locateName('word/document.xml') !== false);
+        $zip->close();
+        return $hasDocXml;
     }
 }

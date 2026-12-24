@@ -11,6 +11,7 @@ parameters:
     pandoc.bin: "%env(string:PANDOC_BIN)%"
     # Node binary for format-jats (JatsPublisherV2); override with NODE_BIN
     default_node_bin: node
+    default_pdftoppm_bin: pdftoppm
     # Permissions
     dirmode:  "%env(default:default_dirmode:int:DIRMODE)%"
     default_dirmode: 0777
@@ -37,6 +38,7 @@ services:
             int $filemode: '%filemode%'
             string $libreoffice: '%libreoffice.bin%'
             string $libreofficeHome: '%env(string:LIBREOFFICE_HOME)%'
+            string $pdftoppm: '%env(default:default_pdftoppm_bin:string:PDFTOPPM_BIN)%'
             string $exiftool: '%exiftool.bin%'
             string $pandoc: '%pandoc.bin%'
             string $anystyle: "%anystyle.bin%"

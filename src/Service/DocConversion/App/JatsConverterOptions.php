@@ -26,6 +26,7 @@ final class JatsConverterOptions
 {
     const ARCHIVE                           = 'archive';
     const NORMALIZE                         = 'normalize';
+    const RASTERIZE_GRAPHICS                = 'rasterize-graphics';
     const AUTOMARK                          = 'automark';
     const FRONT_XML_FILE                    = 'front-file';
     const BIBLIOGRAPHY_FILE                 = 'bibliography-file';
@@ -53,6 +54,7 @@ final class JatsConverterOptions
     // JatsConverter options
     public bool $archive                        = false;
     public bool $normalize                      = false;
+    public bool $rasterizeGraphics              = false;
     public ?DOMNode $front                      = null;
     public ?string $frontFile                   = null;
     public array $removeSectionsIds             = [];
@@ -197,6 +199,18 @@ final class JatsConverterOptions
                         throw new InvalidArgumentException($this->getInvalidArgumentMessage(self::NORMALIZE));
                     }
                     $this->normalize = $value ?? false;
+                },
+            ],
+            self::RASTERIZE_GRAPHICS => [
+                self::K_DESCRIPTION => 'Convert embedded vector graphics (charts, diagrams, SmartArt, WordArt) and EMF/WMF media to 300 DPI PNG images before JATS conversion.',
+                self::K_SHORTCUT    => null,
+                self::K_DEFAULT     => $this->rasterizeGraphics,
+                self::K_VALUE       => &$this->rasterizeGraphics,
+                self::K_SET         => function($value): void {
+                    if (! is_null($value) && ! is_bool($value)) {
+                        throw new InvalidArgumentException($this->getInvalidArgumentMessage(self::RASTERIZE_GRAPHICS));
+                    }
+                    $this->rasterizeGraphics = $value ?? false;
                 },
             ],
             self::REMOVE_SECTIONMS => [
