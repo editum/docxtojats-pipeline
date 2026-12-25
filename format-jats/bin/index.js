@@ -51798,9 +51798,9 @@ function applyPdfConfig($2, config, xmlContent = "") {
           @top-left { content: none; width: auto; vertical-align: bottom; padding-bottom: 2mm; }
           @top-center { content: none; width: auto; vertical-align: bottom; padding-bottom: 2mm; }
           @top-right { content: none; width: auto; vertical-align: bottom; padding-bottom: 2mm; }
-          @bottom-left { content: none; width: auto; vertical-align: top; padding-top: ${hasCustomColumns ? "6mm" : "2mm"}; }
-          @bottom-center { content: none; width: auto; vertical-align: top; padding-top: ${hasCustomColumns ? "6mm" : "2mm"}; }
-          @bottom-right { content: none; width: auto; vertical-align: top; padding-top: ${hasCustomColumns ? "6mm" : "2mm"}; }
+          @bottom-left { content: none; width: auto; vertical-align: top; padding-top: ${hasCustomColumns ? "4mm" : "2mm"}; }
+          @bottom-center { content: none; width: auto; vertical-align: top; padding-top: ${hasCustomColumns ? "4mm" : "2mm"}; }
+          @bottom-right { content: none; width: auto; vertical-align: top; padding-top: ${hasCustomColumns ? "4mm" : "2mm"}; }
         }
 
         @page :left {
@@ -51826,18 +51826,96 @@ function applyPdfConfig($2, config, xmlContent = "") {
         }
 
         ${hasCustomColumns ? `
-        main.body, footer.back, section.back {
+        /* Use Vivliostyle native root multi-column layout so every page fills
+           consistently to the bottom margin without non-root multicol height drift
+           or footer overlaps. Full-width blocks (front matter, figures, tables)
+           use CSS Page Floats (float-reference: page). */
+        :root {
           column-count: ${pdfCols};
           column-gap: 8mm;
+        }
+
+        header.front {
+          float: top;
+          float-reference: page;
+          width: 100%;
+          margin-bottom: 4mm;
+        }
+
+        header.front h1,
+        header.front .title-group h1 {
+          break-before: avoid !important;
+          page-break-before: avoid !important;
+        }
+
+        /* Keep stacked base/analesdoc front matter compact in multi-column mode
+           so it fits cleanly at the top of Page 1 above the first two columns. */
+        header.front .article-meta {
+          font-size: 0.82em;
+          line-height: 1.25;
+        }
+
+        header.front .article-meta .title-group {
+          margin-bottom: 3mm;
+        }
+
+        header.front .article-meta .title-group h1 {
+          margin-top: 0;
+          margin-bottom: 0.4em;
+        }
+
+        header.front .article-meta .contrib-group {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 0.35em 1.2em;
+          margin: 0.4em 0 0.6em 0;
+        }
+
+        header.front .article-meta .contrib {
+          margin: 0;
+          max-width: 47%;
+          font-size: 8pt;
+          line-height: 1.2;
+        }
+
+        header.front .article-meta .contrib .author-name,
+        header.front .article-meta .contrib .author-affiliation,
+        header.front .article-meta .contrib .orcid,
+        header.front .article-meta .contrib .orcid a {
+          font-size: inherit;
+        }
+
+        header.front .article-meta .analesdoc-meta {
+          margin: 0 0 3mm 0;
+          font-size: 8pt;
+          line-height: 1.15;
+        }
+
+        header.front .article-meta .meta-block p {
+          margin: 0.25em 0;
+        }
+
+        main.body, footer.back, section.back {
           font-size: 0.8em;
         }
 
-        .pdf-custom-footer-even, .pdf-custom-footer-odd {
-          margin-top: 2mm; /* Separar el pie de p\xE1gina del texto para evitar superposiciones por el sangrado de las columnas */
+        main.body > section:first-child > h1:first-child,
+        main.body > section:first-child > h2:first-child {
+          margin-top: 0;
         }
 
         figure, .table-wrap, .table-wrap-group {
+          float: top;
+          float-reference: page;
+          width: 100%;
           column-span: all;
+        }
+
+        figure figure, .table-wrap-group .table-wrap, .table-wrap figure {
+          float: none;
+          float-reference: inline;
+          column-span: none;
         }
         ` : ""}
 
@@ -51856,13 +51934,33 @@ function applyPdfConfig($2, config, xmlContent = "") {
       for (const [id, opts] of Object.entries(config.elements)) {
         let rules = "";
         const elCols = opts.columns !== void 0 ? String(opts.columns).trim() : "";
+        const elFloat = opts.float ? String(opts.float).trim() : "";
+        let floatHandled = false;
         if (elCols === "1") {
-          rules += ` column-span: none !important; width: 100% !important; box-sizing: border-box !important;`;
+          if (hasCustomColumns && (elFloat === "top" || elFloat === "bottom")) {
+            rules += ` column-span: none !important; float: ${elFloat} !important; float-reference: column !important; width: 100% !important; box-sizing: border-box !important;`;
+            floatHandled = true;
+          } else if (hasCustomColumns) {
+            rules += ` column-span: none !important; float: none !important; width: 100% !important; box-sizing: border-box !important;`;
+            floatHandled = true;
+          } else {
+            rules += ` column-span: none !important; width: 100% !important; box-sizing: border-box !important;`;
+          }
         } else if (elCols === "2" || elCols === "all") {
-          rules += ` column-span: all !important; `;
+          if (hasCustomColumns) {
+            const pageFloatSide = elFloat === "bottom" ? "bottom" : "top";
+            rules += ` column-span: all !important; float: ${pageFloatSide} !important; float-reference: page !important; width: 100% !important;`;
+            floatHandled = true;
+          } else {
+            rules += ` column-span: all !important; `;
+          }
         }
-        if (opts.float) {
-          rules += ` float: ${opts.float} !important; `;
+        if (elFloat && !floatHandled) {
+          if (hasCustomColumns && (elFloat === "top" || elFloat === "bottom")) {
+            rules += ` float: ${elFloat} !important; float-reference: page !important; width: 100% !important; `;
+          } else {
+            rules += ` float: ${elFloat} !important; `;
+          }
         }
         if (opts.landscape) {
           rules += ` page: landscape; break-before: page !important; break-after: page !important; `;
