@@ -36452,6 +36452,338 @@ function validateJATSXml(xmlString) {
   return doc;
 }
 
+// src/utils/symbols.ts
+var WINDOWS_SYMBOL_PUA_MAP = {
+  32: 32,
+  33: 33,
+  34: 8704,
+  // ∀
+  35: 35,
+  36: 8707,
+  // ∃
+  37: 37,
+  38: 38,
+  39: 8715,
+  // ∋
+  40: 40,
+  41: 41,
+  42: 8727,
+  // ∗
+  43: 43,
+  44: 44,
+  45: 8722,
+  // −
+  46: 46,
+  47: 47,
+  48: 48,
+  49: 49,
+  50: 50,
+  51: 51,
+  52: 52,
+  53: 53,
+  54: 54,
+  55: 55,
+  56: 56,
+  57: 57,
+  58: 58,
+  59: 59,
+  60: 60,
+  61: 61,
+  62: 62,
+  63: 63,
+  64: 8773,
+  // ≅
+  65: 913,
+  // Α
+  66: 914,
+  // Β
+  67: 935,
+  // Χ
+  68: 916,
+  // Δ
+  69: 917,
+  // Ε
+  70: 934,
+  // Φ
+  71: 915,
+  // Γ
+  72: 919,
+  // Η
+  73: 921,
+  // Ι
+  74: 977,
+  // ϑ
+  75: 922,
+  // Κ
+  76: 923,
+  // Λ
+  77: 924,
+  // Μ
+  78: 925,
+  // Ν
+  79: 927,
+  // Ο
+  80: 928,
+  // Π
+  81: 920,
+  // Θ
+  82: 929,
+  // Ρ
+  83: 931,
+  // Σ
+  84: 932,
+  // Τ
+  85: 933,
+  // Υ
+  86: 962,
+  // ς
+  87: 937,
+  // Ω
+  88: 926,
+  // Ξ
+  89: 936,
+  // Ψ
+  90: 918,
+  // Ζ
+  91: 91,
+  92: 8756,
+  // ∴
+  93: 93,
+  94: 8869,
+  // ⊥
+  95: 95,
+  97: 945,
+  // α
+  98: 946,
+  // β
+  99: 967,
+  // χ
+  100: 948,
+  // δ
+  101: 949,
+  // ε
+  102: 966,
+  // φ
+  103: 947,
+  // γ
+  104: 951,
+  // η
+  105: 953,
+  // ι
+  106: 981,
+  // ϕ
+  107: 954,
+  // κ
+  108: 955,
+  // λ
+  109: 956,
+  // μ
+  110: 957,
+  // ν
+  111: 959,
+  // ο
+  112: 960,
+  // π
+  113: 952,
+  // θ
+  114: 961,
+  // ρ
+  115: 963,
+  // σ
+  116: 964,
+  // τ
+  117: 965,
+  // υ
+  118: 982,
+  // ϖ
+  119: 969,
+  // ω
+  120: 958,
+  // ξ
+  121: 968,
+  // ψ
+  122: 950,
+  // ζ
+  123: 123,
+  124: 124,
+  125: 125,
+  126: 8764,
+  // ∼
+  160: 8364,
+  // €
+  161: 978,
+  // ϒ
+  162: 8242,
+  // ′
+  163: 8804,
+  // ≤
+  164: 8260,
+  // ⁄
+  165: 8734,
+  // ∞
+  166: 402,
+  // ƒ
+  167: 9827,
+  // ♣
+  168: 9830,
+  // ♦
+  169: 9829,
+  // ♥
+  170: 9824,
+  // ♠
+  171: 8596,
+  // ↔
+  172: 8592,
+  // ←
+  173: 8593,
+  // ↑
+  174: 8594,
+  // →
+  175: 8595,
+  // ↓
+  176: 176,
+  // °
+  177: 177,
+  // ±
+  178: 8243,
+  // ″
+  179: 8805,
+  // ≥
+  180: 215,
+  // ×
+  181: 8733,
+  // ∝
+  182: 8706,
+  // ∂
+  183: 8226,
+  // •
+  184: 247,
+  // ÷
+  185: 8800,
+  // ≠
+  186: 8801,
+  // ≡
+  187: 8776,
+  // ≈
+  188: 8230,
+  // …
+  189: 9168,
+  190: 9135,
+  191: 8629,
+  // ↵
+  192: 8501,
+  // ℵ
+  193: 8465,
+  // ℑ
+  194: 8476,
+  // ℜ
+  195: 8472,
+  // ℘
+  196: 8855,
+  // ⊗
+  197: 8853,
+  // ⊕
+  198: 8709,
+  // ∅
+  199: 8745,
+  // ∩
+  200: 8746,
+  // ∪
+  201: 8835,
+  // ⊃
+  202: 8839,
+  // ⊇
+  203: 8836,
+  // ⊄
+  204: 8834,
+  // ⊂
+  205: 8838,
+  // ⊆
+  206: 8712,
+  // ∈
+  207: 8713,
+  // ∉
+  208: 8736,
+  // ∠
+  209: 8711,
+  // ∇
+  210: 174,
+  // ®
+  211: 169,
+  // ©
+  212: 8482,
+  // ™
+  213: 8719,
+  // ∏
+  214: 8730,
+  // √
+  215: 8901,
+  // ⋅
+  216: 172,
+  // ¬
+  217: 8743,
+  // ∧
+  218: 8744,
+  // ∨
+  219: 8660,
+  // ⇔
+  220: 8656,
+  // ⇐
+  221: 8657,
+  // ⇑
+  222: 8658,
+  // ⇒
+  223: 8659,
+  // ⇓
+  224: 9674,
+  // ◊
+  225: 10216,
+  // ⟨
+  226: 174,
+  // ®
+  227: 169,
+  // ©
+  228: 8482,
+  // ™
+  229: 8721,
+  // ∑
+  241: 10217,
+  // ⟩
+  242: 8747
+  // ∫
+};
+function mapPuaCodepoint(cp) {
+  if (cp < 61472 || cp > 61695) return null;
+  const mapped = WINDOWS_SYMBOL_PUA_MAP[cp - 61440];
+  if (mapped === void 0) return null;
+  if (mapped === 38) return "&amp;";
+  if (mapped === 60) return "&lt;";
+  if (mapped === 62) return "&gt;";
+  return String.fromCodePoint(mapped);
+}
+function normalizeLegacySymbolPua(xml2) {
+  let out = xml2;
+  if (/[\uF020-\uF0FF]/.test(out)) {
+    out = out.replace(/[\uF020-\uF0FF]/g, (ch) => {
+      const cp = ch.codePointAt(0);
+      return mapPuaCodepoint(cp) ?? ch;
+    });
+  }
+  if (/&#x[fF]0[0-9a-fA-F]{2};/.test(out)) {
+    out = out.replace(/&#x([fF]0[0-9a-fA-F]{2});/g, (match, hex) => {
+      const cp = parseInt(hex, 16);
+      return mapPuaCodepoint(cp) ?? match;
+    });
+  }
+  if (/&#61[4-6]\d{2};/.test(out)) {
+    out = out.replace(/&#(61\d{3});/g, (match, dec) => {
+      const cp = parseInt(dec, 10);
+      return mapPuaCodepoint(cp) ?? match;
+    });
+  }
+  return out;
+}
+
 // src/utils/files.ts
 var import_node_fs = require("node:fs");
 async function fileExists(filePath) {
@@ -53372,11 +53704,14 @@ async function build(xmlPath, options = {}) {
     }
     let xmlInputForXslt = xmlPath;
     let tempXmlPath;
-    if (xmlContent.includes("<mml:") && !/<article\b[^>]*\bxmlns:mml\s*=/.test(xmlContent)) {
-      const normalizedXml = xmlContent.replace(
+    let normalizedXml = normalizeLegacySymbolPua(xmlContent);
+    if (normalizedXml.includes("<mml:") && !/<article\b[^>]*\bxmlns:mml\s*=/.test(normalizedXml)) {
+      normalizedXml = normalizedXml.replace(
         /<article\b/,
         '<article xmlns:mml="http://www.w3.org/1998/Math/MathML"'
       );
+    }
+    if (normalizedXml !== xmlContent) {
       tempXmlPath = path7.join(outDir, `${baseName}-normalized.xml`);
       await import_node_fs5.promises.writeFile(tempXmlPath, normalizedXml, "utf8");
       xmlInputForXslt = tempXmlPath;

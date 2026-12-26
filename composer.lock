@@ -163,7 +163,7 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/editum/docxtojats.git",
-                "reference": "02789d9864abd13c830bcef475bb873be0329582"
+                "reference": "b94a4550e5f89d9b66a669b1b399a77c54aefbf6"
             },
             "require": {
                 "citation-style-language/locales": "@dev",
