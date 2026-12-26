@@ -52181,6 +52181,9 @@ function applyPdfConfig($2, config, xmlContent = "") {
   if (!hasCustomHeaders && !hasCustomFooters && !hasCustomPageNum && !hasCustomColumns && !hasCustomElementPrintStyles) {
     return;
   }
+  if (hasCustomColumns) {
+    body.addClass("pdf-multicol");
+  }
   const leftBoxes = {};
   const rightBoxes = {};
   const addBoxRule = (boxes, boxName, rule) => {
