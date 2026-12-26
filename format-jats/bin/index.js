@@ -930,7 +930,7 @@ var require_command = __commonJS({
     var EventEmitter = require("events").EventEmitter;
     var childProcess = require("child_process");
     var path8 = require("path");
-    var fs8 = require("fs");
+    var fs9 = require("fs");
     var process2 = require("process");
     var { Argument: Argument2, humanReadableArgName } = require_argument();
     var { CommanderError: CommanderError2 } = require_error();
@@ -1754,9 +1754,9 @@ Expecting one of '${allowedValues.join("', '")}'`);
         const sourceExt = [".js", ".ts", ".tsx", ".mjs", ".cjs"];
         function findFile(baseDir, baseName) {
           const localBin = path8.resolve(baseDir, baseName);
-          if (fs8.existsSync(localBin)) return localBin;
+          if (fs9.existsSync(localBin)) return localBin;
           if (sourceExt.includes(path8.extname(baseName))) return void 0;
-          const foundExt = sourceExt.find((ext) => fs8.existsSync(`${localBin}${ext}`));
+          const foundExt = sourceExt.find((ext) => fs9.existsSync(`${localBin}${ext}`));
           if (foundExt) return `${localBin}${foundExt}`;
           return void 0;
         }
@@ -1767,7 +1767,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
         if (this._scriptPath) {
           let resolvedScriptPath;
           try {
-            resolvedScriptPath = fs8.realpathSync(this._scriptPath);
+            resolvedScriptPath = fs9.realpathSync(this._scriptPath);
           } catch (err) {
             resolvedScriptPath = this._scriptPath;
           }
@@ -18072,7 +18072,7 @@ var require_client = __commonJS({
     "use strict";
     var assert = require("node:assert");
     var net = require("node:net");
-    var http = require("node:http");
+    var http2 = require("node:http");
     var util = require_util();
     var { ClientStats } = require_stats();
     var { channels } = require_diagnostics();
@@ -18130,7 +18130,7 @@ var require_client = __commonJS({
     var connectH1 = require_client_h1();
     var connectH2 = require_client_h2();
     var kClosedResolve = /* @__PURE__ */ Symbol("kClosedResolve");
-    var getDefaultNodeMaxHeaderSize = http && http.maxHeaderSize && Number.isInteger(http.maxHeaderSize) && http.maxHeaderSize > 0 ? () => http.maxHeaderSize : () => {
+    var getDefaultNodeMaxHeaderSize = http2 && http2.maxHeaderSize && Number.isInteger(http2.maxHeaderSize) && http2.maxHeaderSize > 0 ? () => http2.maxHeaderSize : () => {
       throw new InvalidArgumentError2("http module not available or http.maxHeaderSize invalid");
     };
     var noop = () => {
@@ -28955,10 +28955,10 @@ var require_headers = __commonJS({
         const lowercaseName = isLowerCase ? name : name.toLowerCase();
         const exists = this.headersMap.get(lowercaseName);
         if (exists) {
-          const delimiter = lowercaseName === "cookie" ? "; " : ", ";
+          const delimiter2 = lowercaseName === "cookie" ? "; " : ", ";
           this.headersMap.set(lowercaseName, {
             name: exists.name,
-            value: `${exists.value}${delimiter}${value}`
+            value: `${exists.value}${delimiter2}${value}`
           });
         } else {
           this.headersMap.set(lowercaseName, { name, value });
@@ -52700,9 +52700,9 @@ function formatAppendixCounter(appendixIndex, itemIndex, pattern) {
     return formatCounter(appendixIndex, "A") + formatCounter(itemIndex, "1");
   }
   const appStyle = m[1];
-  const sep = m[2];
+  const sep2 = m[2];
   const itemStyle = m[3];
-  return formatCounter(appendixIndex, appStyle) + sep + formatCounter(itemIndex, itemStyle);
+  return formatCounter(appendixIndex, appStyle) + sep2 + formatCounter(itemIndex, itemStyle);
 }
 var TOKEN_CORE = "(?:[A-Za-z]{1,2}[-.]?)?\\d+|[IVXLCDM]+|[ivxlcdm]+|[A-Za-z]";
 var BARE_TOKEN_RE = new RegExp(`^(${TOKEN_CORE})$`);
@@ -53324,19 +53324,195 @@ async function processHtml(fragmentPath, shellPath, outputPath, assetManager, op
 // src/pipeline/render-pdf.ts
 var import_node_child_process2 = require("node:child_process");
 var import_node_util2 = require("node:util");
+var fs5 = __toESM(require("node:fs"));
+var http = __toESM(require("node:http"));
 var path4 = __toESM(require("node:path"));
-var execAsync2 = (0, import_node_util2.promisify)(import_node_child_process2.exec);
+var execFileAsync = (0, import_node_util2.promisify)(import_node_child_process2.execFile);
+var VIEWER_MIME_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".ttf": "font/ttf",
+  ".json": "application/json"
+};
+var CORRESP_ALIGN_SCRIPT = `
+<script>
+(function() {
+  function alignInRoot(root, doc) {
+    var box = root.querySelector('.analesps-corresp-box');
+    if (!box) return false;
+    var hasMulticol = !!(root.querySelector('.pdf-multicol') || (doc.body && doc.body.classList.contains('pdf-multicol')));
+    if (!hasMulticol) return false;
+
+    box.style.transform = '';
+    var boxRect = box.getBoundingClientRect();
+    if (!boxRect || boxRect.width <= 0 || boxRect.height <= 0) return false;
+
+    var header = root.querySelector('header.front');
+    var headerBottom = header ? header.getBoundingClientRect().bottom : 0;
+    var colSplitX = boxRect.right + 2;
+
+    var col2MaxBottom = 0;
+    var col1BodyMaxBottom = 0;
+
+    var bodies = root.querySelectorAll('main.body');
+    var roots = bodies.length ? Array.prototype.slice.call(bodies) : [root];
+    var range = doc.createRange();
+
+    for (var i = 0; i < roots.length; i++) {
+      var walker = doc.createTreeWalker(roots[i], NodeFilter.SHOW_TEXT, null);
+      var node;
+      while ((node = walker.nextNode())) {
+        if (!node.nodeValue || !node.nodeValue.trim()) continue;
+        var parentEl = node.parentElement;
+        if (!parentEl || box.contains(parentEl) || (header && header.contains(parentEl))) continue;
+        range.selectNodeContents(node);
+        var rects = range.getClientRects();
+        for (var r = 0; r < rects.length; r++) {
+          var rect = rects[r];
+          if (rect.width < 1 || rect.height < 1) continue;
+          if (rect.top < headerBottom - 2) continue;
+          var baseline = rect.bottom - rect.height * 0.16;
+          if (rect.left >= colSplitX) {
+            if (baseline > col2MaxBottom) col2MaxBottom = baseline;
+          } else if (rect.right <= colSplitX && rect.bottom <= boxRect.top + 4) {
+            if (rect.bottom > col1BodyMaxBottom) col1BodyMaxBottom = rect.bottom;
+          }
+        }
+      }
+    }
+
+    if (col2MaxBottom > 0) {
+      var scaleY = box.offsetHeight > 0 ? (boxRect.height / box.offsetHeight) : 1;
+      if (!scaleY || scaleY <= 0) scaleY = 1;
+      var delta = boxRect.bottom - col2MaxBottom;
+      var availGap = col1BodyMaxBottom > 0 ? (boxRect.top - col1BodyMaxBottom) : 999;
+      var minGap = 6 * scaleY;
+      var shift = Math.max(0, Math.min(delta, Math.max(0, availGap - minGap)));
+      if (shift > 0.5) {
+        box.style.transform = 'translateY(-' + (shift / scaleY).toFixed(2) + 'px)';
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function alignPage1CorrespBox() {
+    var containers = document.querySelectorAll('#vivliostyle-viewer-viewport div[data-vivliostyle-page-container]');
+    if (!containers.length) return false;
+    var p1 = containers[0];
+    if (alignInRoot(p1, document)) return true;
+    var iframes = p1.querySelectorAll('iframe');
+    for (var i = 0; i < iframes.length; i++) {
+      try {
+        var idoc = iframes[i].contentDocument;
+        if (idoc && alignInRoot(idoc, idoc)) return true;
+      } catch (e) {}
+    }
+    return false;
+  }
+
+  var done = false;
+  var poll = setInterval(function() {
+    if (window.coreViewer && window.coreViewer.readyState === 'complete' && !done) {
+      done = true;
+      clearInterval(poll);
+      alignPage1CorrespBox();
+    }
+  }, 25);
+})();
+</script>
+`;
+function resolveVivliostyleViewerLib() {
+  const candidates = [
+    path4.resolve(__dirname, "../node_modules/@vivliostyle/viewer/lib"),
+    path4.resolve(__dirname, "../../node_modules/@vivliostyle/viewer/lib"),
+    path4.resolve(process.cwd(), "node_modules/@vivliostyle/viewer/lib")
+  ];
+  for (const dir of candidates) {
+    if (fs5.existsSync(path4.join(dir, "index.html"))) {
+      return dir;
+    }
+  }
+  return null;
+}
+function htmlNeedsCorrespBoxAlignment(htmlPath) {
+  try {
+    const content = fs5.readFileSync(htmlPath, "utf8");
+    return content.includes("pdf-multicol") && content.includes("analesps-corresp-box");
+  } catch {
+    return false;
+  }
+}
+async function startAlignedViewerServer(viewerLibDir) {
+  const resolvedRoot = path4.resolve(viewerLibDir);
+  const server = http.createServer((req, res) => {
+    const reqPath = (req.url || "/").split("?")[0];
+    const rel = reqPath === "/" ? "index.html" : reqPath.replace(/^\/+/, "");
+    const fullPath = path4.resolve(resolvedRoot, rel);
+    if (!fullPath.startsWith(resolvedRoot + path4.sep) && fullPath !== resolvedRoot) {
+      res.writeHead(403);
+      res.end("Forbidden");
+      return;
+    }
+    if (!fs5.existsSync(fullPath) || fs5.statSync(fullPath).isDirectory()) {
+      res.writeHead(404);
+      res.end("Not found");
+      return;
+    }
+    const ext = path4.extname(fullPath).toLowerCase();
+    res.writeHead(200, { "Content-Type": VIEWER_MIME_TYPES[ext] || "application/octet-stream" });
+    if (rel === "index.html") {
+      const html3 = fs5.readFileSync(fullPath, "utf8").replace("</body>", `${CORRESP_ALIGN_SCRIPT}
+</body>`);
+      res.end(html3);
+    } else {
+      fs5.createReadStream(fullPath).pipe(res);
+    }
+  });
+  await new Promise((resolve7, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => resolve7());
+  });
+  const addr = server.address();
+  const port = typeof addr === "object" && addr ? addr.port : 0;
+  return {
+    url: `http://127.0.0.1:${port}/index.html`,
+    close: () => new Promise((resolve7) => server.close(() => resolve7()))
+  };
+}
 async function renderPdf(htmlPath, pdfPath) {
   logger.info(`Rendering PDF using Vivliostyle...`);
-  const command = `vivliostyle build "${htmlPath}" -o "${pdfPath}"`;
+  const binDirs = [
+    path4.resolve(__dirname, "../node_modules/.bin"),
+    path4.resolve(__dirname, "../../node_modules/.bin")
+  ];
+  const env = { ...process.env, PATH: `${binDirs.join(path4.delimiter)}:${process.env.PATH || ""}` };
+  const args = ["build", htmlPath, "-o", pdfPath];
+  let viewerServer = null;
   try {
-    const binDir = path4.resolve(__dirname, "../../node_modules/.bin");
-    const env = { ...process.env, PATH: `${binDir}:${process.env.PATH || ""}` };
-    await execAsync2(command, { env });
+    if (htmlNeedsCorrespBoxAlignment(htmlPath)) {
+      const viewerLibDir = resolveVivliostyleViewerLib();
+      if (viewerLibDir) {
+        viewerServer = await startAlignedViewerServer(viewerLibDir);
+        args.push("--viewer", viewerServer.url);
+      }
+    }
+    await execFileAsync("vivliostyle", args, { env });
     logger.info(`PDF successfully generated at: ${pdfPath}`);
   } catch (error) {
     logger.error(`PDF Rendering failed: ${error}`);
     throw new Error("PDF Rendering failed");
+  } finally {
+    if (viewerServer) {
+      await viewerServer.close();
+    }
   }
 }
 
@@ -53871,7 +54047,7 @@ async function renderEpub(options) {
 
 // src/pipeline/assets.ts
 var path6 = __toESM(require("node:path"));
-var fs6 = __toESM(require("node:fs/promises"));
+var fs7 = __toESM(require("node:fs/promises"));
 var crypto2 = __toESM(require("node:crypto"));
 var AssetManager = class {
   baseDir;
@@ -53901,7 +54077,7 @@ var AssetManager = class {
         const originalExt = path6.extname(urlPathname) || ".bin";
         const fileName2 = `remote_${hash}${originalExt}`;
         const destPath2 = path6.join(this.outputAssetsDir, fileName2);
-        await fs6.writeFile(destPath2, buffer);
+        await fs7.writeFile(destPath2, buffer);
         logger.info(`Downloaded remote asset: ${assetRef} -> ${fileName2}`);
         return `./${fileName2}`;
       } catch (error) {
