@@ -23343,7 +23343,7 @@ var require_snapshot_recorder = __commonJS({
   "node_modules/undici/lib/mock/snapshot-recorder.js"(exports2, module2) {
     "use strict";
     var { writeFile: writeFile2, readFile, mkdir } = require("node:fs/promises");
-    var { dirname: dirname5, resolve: resolve7 } = require("node:path");
+    var { dirname: dirname6, resolve: resolve7 } = require("node:path");
     var { setTimeout: setTimeout2, clearTimeout: clearTimeout2 } = require("node:timers");
     var { InvalidArgumentError: InvalidArgumentError2, UndiciError } = require_errors();
     var { hashId, isUrlExcludedFactory, normalizeHeaders, createHeaderFilters } = require_snapshot_utils();
@@ -23574,7 +23574,7 @@ var require_snapshot_recorder = __commonJS({
           throw new InvalidArgumentError2("Snapshot path is required");
         }
         const resolvedPath = resolve7(path8);
-        await mkdir(dirname5(resolvedPath), { recursive: true });
+        await mkdir(dirname6(resolvedPath), { recursive: true });
         const data2 = Array.from(this.#snapshots.entries()).map(([hash, snapshot]) => ({
           hash,
           snapshot
@@ -53328,17 +53328,22 @@ var fs5 = __toESM(require("node:fs"));
 var http = __toESM(require("node:http"));
 var path4 = __toESM(require("node:path"));
 var execFileAsync = (0, import_node_util2.promisify)(import_node_child_process2.execFile);
-var VIEWER_MIME_TYPES = {
+var MIME_TYPES2 = {
   ".html": "text/html; charset=utf-8",
+  ".htm": "text/html; charset=utf-8",
   ".js": "application/javascript; charset=utf-8",
+  ".mjs": "application/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
   ".woff": "font/woff",
   ".woff2": "font/woff2",
   ".ttf": "font/ttf",
+  ".otf": "font/otf",
   ".json": "application/json"
 };
 var CORRESP_ALIGN_SCRIPT = `
@@ -53429,12 +53434,40 @@ var CORRESP_ALIGN_SCRIPT = `
 })();
 </script>
 `;
-function resolveVivliostyleViewerLib() {
-  const candidates = [
+function resolveExecutableInPath(cmdName, searchPath) {
+  const dirs = searchPath.split(path4.delimiter).filter(Boolean);
+  for (const dir of dirs) {
+    const candidate = path4.join(dir, cmdName);
+    try {
+      if (fs5.existsSync(candidate) && fs5.statSync(candidate).isFile()) {
+        return candidate;
+      }
+    } catch {
+    }
+  }
+  return null;
+}
+function resolveVivliostyleViewerLib(vivliostyleBin) {
+  const candidates = [];
+  if (vivliostyleBin) {
+    try {
+      let dir = path4.dirname(fs5.realpathSync(vivliostyleBin));
+      for (let depth = 0; depth < 6; depth++) {
+        candidates.push(path4.join(dir, "node_modules", "@vivliostyle", "viewer", "lib"));
+        candidates.push(path4.join(dir, "viewer", "lib"));
+        candidates.push(path4.join(dir, "@vivliostyle", "viewer", "lib"));
+        const parent2 = path4.dirname(dir);
+        if (parent2 === dir) break;
+        dir = parent2;
+      }
+    } catch {
+    }
+  }
+  candidates.push(
     path4.resolve(__dirname, "../node_modules/@vivliostyle/viewer/lib"),
     path4.resolve(__dirname, "../../node_modules/@vivliostyle/viewer/lib"),
     path4.resolve(process.cwd(), "node_modules/@vivliostyle/viewer/lib")
-  ];
+  );
   for (const dir of candidates) {
     if (fs5.existsSync(path4.join(dir, "index.html"))) {
       return dir;
@@ -53450,13 +53483,35 @@ function htmlNeedsCorrespBoxAlignment(htmlPath) {
     return false;
   }
 }
-async function startAlignedViewerServer(viewerLibDir) {
-  const resolvedRoot = path4.resolve(viewerLibDir);
+async function startAlignedViewerServer(viewerLibDir, htmlDir, htmlFileName) {
+  const resolvedViewerRoot = path4.resolve(viewerLibDir);
+  const resolvedHtmlRoot = path4.resolve(htmlDir);
   const server = http.createServer((req, res) => {
-    const reqPath = (req.url || "/").split("?")[0];
-    const rel = reqPath === "/" ? "index.html" : reqPath.replace(/^\/+/, "");
-    const fullPath = path4.resolve(resolvedRoot, rel);
-    if (!fullPath.startsWith(resolvedRoot + path4.sep) && fullPath !== resolvedRoot) {
+    let reqPath;
+    try {
+      reqPath = decodeURIComponent((req.url || "/").split("?")[0]);
+    } catch {
+      res.writeHead(400);
+      res.end("Bad request");
+      return;
+    }
+    let rootDir;
+    let rel;
+    let isViewerIndex = false;
+    if (reqPath.startsWith("/viewer/")) {
+      rootDir = resolvedViewerRoot;
+      rel = reqPath.slice("/viewer/".length) || "index.html";
+      isViewerIndex = rel === "index.html";
+    } else if (reqPath.startsWith("/src/")) {
+      rootDir = resolvedHtmlRoot;
+      rel = reqPath.slice("/src/".length);
+    } else {
+      res.writeHead(404);
+      res.end("Not found");
+      return;
+    }
+    const fullPath = path4.resolve(rootDir, rel);
+    if (!fullPath.startsWith(rootDir + path4.sep) && fullPath !== rootDir) {
       res.writeHead(403);
       res.end("Forbidden");
       return;
@@ -53467,8 +53522,8 @@ async function startAlignedViewerServer(viewerLibDir) {
       return;
     }
     const ext = path4.extname(fullPath).toLowerCase();
-    res.writeHead(200, { "Content-Type": VIEWER_MIME_TYPES[ext] || "application/octet-stream" });
-    if (rel === "index.html") {
+    res.writeHead(200, { "Content-Type": MIME_TYPES2[ext] || "application/octet-stream" });
+    if (isViewerIndex) {
       const html3 = fs5.readFileSync(fullPath, "utf8").replace("</body>", `${CORRESP_ALIGN_SCRIPT}
 </body>`);
       res.end(html3);
@@ -53483,36 +53538,60 @@ async function startAlignedViewerServer(viewerLibDir) {
   const addr = server.address();
   const port = typeof addr === "object" && addr ? addr.port : 0;
   return {
-    url: `http://127.0.0.1:${port}/index.html`,
+    viewerUrl: `http://127.0.0.1:${port}/viewer/index.html`,
+    sourceUrl: `http://127.0.0.1:${port}/src/${encodeURIComponent(htmlFileName)}`,
     close: () => new Promise((resolve7) => server.close(() => resolve7()))
   };
 }
+function formatExecError(error) {
+  const err = error;
+  const parts = [err?.message || String(error)];
+  if (err?.stderr) parts.push(`stderr: ${err.stderr.trim()}`);
+  if (err?.stdout) parts.push(`stdout: ${err.stdout.trim()}`);
+  return parts.join("\n");
+}
 async function renderPdf(htmlPath, pdfPath) {
   logger.info(`Rendering PDF using Vivliostyle...`);
-  const binDirs = [
-    path4.resolve(__dirname, "../node_modules/.bin"),
-    path4.resolve(__dirname, "../../node_modules/.bin")
+  const fallbackBinDirs = [
+    path4.resolve(__dirname, "../../node_modules/.bin"),
+    path4.resolve(__dirname, "../node_modules/.bin")
   ];
-  const env = { ...process.env, PATH: `${binDirs.join(path4.delimiter)}:${process.env.PATH || ""}` };
-  const args = ["build", htmlPath, "-o", pdfPath];
-  let viewerServer = null;
-  try {
-    if (htmlNeedsCorrespBoxAlignment(htmlPath)) {
-      const viewerLibDir = resolveVivliostyleViewerLib();
-      if (viewerLibDir) {
-        viewerServer = await startAlignedViewerServer(viewerLibDir);
-        args.push("--viewer", viewerServer.url);
+  const combinedPath = [process.env.PATH || "", ...fallbackBinDirs].filter(Boolean).join(path4.delimiter);
+  const env = { ...process.env, PATH: combinedPath };
+  const execOpts = { env, maxBuffer: 10 * 1024 * 1024 };
+  if (htmlNeedsCorrespBoxAlignment(htmlPath)) {
+    const vivliostyleBin = resolveExecutableInPath("vivliostyle", combinedPath);
+    const viewerLibDir = resolveVivliostyleViewerLib(vivliostyleBin);
+    if (viewerLibDir) {
+      let viewerServer = null;
+      try {
+        viewerServer = await startAlignedViewerServer(
+          viewerLibDir,
+          path4.dirname(htmlPath),
+          path4.basename(htmlPath)
+        );
+        await execFileAsync(
+          "vivliostyle",
+          ["build", viewerServer.sourceUrl, "-o", pdfPath, "--viewer", viewerServer.viewerUrl, "--single-doc"],
+          execOpts
+        );
+        logger.info(`PDF successfully generated at: ${pdfPath}`);
+        return;
+      } catch (alignedError) {
+        logger.warn(`Aligned viewer PDF build failed, retrying with default viewer: ${formatExecError(alignedError)}`);
+      } finally {
+        if (viewerServer) {
+          await viewerServer.close();
+        }
       }
     }
-    await execFileAsync("vivliostyle", args, { env });
+  }
+  try {
+    await execFileAsync("vivliostyle", ["build", htmlPath, "-o", pdfPath], execOpts);
     logger.info(`PDF successfully generated at: ${pdfPath}`);
   } catch (error) {
-    logger.error(`PDF Rendering failed: ${error}`);
+    logger.error(`PDF Rendering failed: ${formatExecError(error)}`);
     throw new Error("PDF Rendering failed");
-  } finally {
-    if (viewerServer) {
-      await viewerServer.close();
-    }
   }
 }
 
