@@ -51623,6 +51623,207 @@ function applyTableColumnAlignments($2, $el, opts) {
   });
   return result;
 }
+function normalizeSplitRows(raw, totalRows) {
+  if (!Array.isArray(raw) || totalRows < 2) return [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const item of raw) {
+    const n = parseInt(String(item), 10);
+    if (!isNaN(n) && n >= 0 && n < totalRows - 1) {
+      seen.add(n);
+    }
+  }
+  return Array.from(seen).sort((a, b) => a - b);
+}
+function clampSegmentRowspans($2, rows) {
+  const segLen = rows.length;
+  for (let i = 0; i < segLen; i++) {
+    const maxSpan = segLen - i;
+    $2(rows[i]).children("td, th").each((_, cell) => {
+      const $cell = $2(cell);
+      const rs = parseInt($cell.attr("rowspan") || "1", 10);
+      if (!isNaN(rs) && rs > maxSpan) {
+        if (maxSpan <= 1) {
+          $cell.removeAttr("rowspan");
+        } else {
+          $cell.attr("rowspan", String(maxSpan));
+        }
+      }
+    });
+  }
+}
+function collectTableRows($2, $table) {
+  const result = [];
+  $table.children("thead").children("tr").each((_, tr) => {
+    result.push({ el: tr, section: "thead" });
+  });
+  const $tbodies = $table.children("tbody");
+  if ($tbodies.length > 0) {
+    $tbodies.children("tr").each((_, tr) => {
+      result.push({ el: tr, section: "tbody" });
+    });
+  } else {
+    $table.children("tr").each((_, tr) => {
+      result.push({ el: tr, section: "tbody" });
+    });
+  }
+  $table.children("tfoot").children("tr").each((_, tr) => {
+    result.push({ el: tr, section: "tfoot" });
+  });
+  return result;
+}
+function applyTableSplits($2, $el, id, opts) {
+  if (!opts.split_after_rows && !opts.panel_split_after_rows) {
+    return false;
+  }
+  const $tables = $el.is("table") ? $el : $el.find("> table, .table-responsive > table");
+  if ($tables.length === 0) return false;
+  const isMultiPanel = $tables.length > 1;
+  let didSplit = false;
+  if (!isMultiPanel) {
+    const $table = $tables.eq(0);
+    const rawSplit = opts.panel_split_after_rows && opts.panel_split_after_rows["0"] || opts.split_after_rows;
+    const allRows = collectTableRows($2, $table);
+    const splitPoints = normalizeSplitRows(rawSplit, allRows.length);
+    if (splitPoints.length === 0) return false;
+    const totalOrigRows = allRows.length;
+    allRows.forEach((entry, idx) => {
+      $2(entry.el).attr("data-orig-row", String(idx));
+    });
+    const segments = [];
+    let startIdx = 0;
+    for (const sp of splitPoints) {
+      segments.push(allRows.slice(startIdx, sp + 1));
+      startIdx = sp + 1;
+    }
+    segments.push(allRows.slice(startIdx));
+    const $origColgroup = $table.children("colgroup").first();
+    const tableClass = ($table.attr("class") || "").trim();
+    const wrapClass = ($el.attr("class") || "").trim();
+    const $footerNodes = $el.children(".table-foot, .table-attrib, .table-wrap-foot");
+    const detachedFooters = [];
+    $footerNodes.each((_, fn) => {
+      detachedFooters.push(fn);
+      $2(fn).remove();
+    });
+    const seg0 = segments[0];
+    clampSegmentRowspans($2, seg0.map((r) => r.el));
+    const $firstThead = $table.children("thead").first();
+    const $firstTbody = $table.children("tbody").first();
+    const $firstTfoot = $table.children("tfoot").first();
+    $table.children("thead, tbody, tfoot, tr").remove();
+    const seg0TheadRows = seg0.filter((r) => r.section === "thead").map((r) => r.el);
+    const seg0TbodyRows = seg0.filter((r) => r.section === "tbody").map((r) => r.el);
+    const seg0TfootRows = seg0.filter((r) => r.section === "tfoot").map((r) => r.el);
+    if (seg0TheadRows.length > 0) {
+      const $th = $firstThead.length ? $firstThead.clone().empty() : $2("<thead></thead>");
+      seg0TheadRows.forEach((tr) => $th.append(tr));
+      $table.append($th);
+    }
+    if (seg0TbodyRows.length > 0) {
+      const $tb = $firstTbody.length ? $firstTbody.clone().empty() : $2("<tbody></tbody>");
+      seg0TbodyRows.forEach((tr) => $tb.append(tr));
+      $table.append($tb);
+    }
+    if (seg0TfootRows.length > 0) {
+      const $tf = $firstTfoot.length ? $firstTfoot.clone().empty() : $2("<tfoot></tfoot>");
+      seg0TfootRows.forEach((tr) => $tf.append(tr));
+      $table.append($tf);
+    }
+    $table.attr("data-orig-total-rows", String(totalOrigRows));
+    $table.attr("data-split-part", "0");
+    $el.attr("data-split-part", "0");
+    let $insertAfter = $el;
+    for (let s = 1; s < segments.length; s++) {
+      const seg = segments[s];
+      if (seg.length === 0) continue;
+      clampSegmentRowspans($2, seg.map((r) => r.el));
+      const contClasses = [wrapClass, "jatspub-table-split-part", `jatspub-split-of-${id}`].filter(Boolean).join(" ");
+      const $contSection = $2("<section></section>").attr("class", contClasses).attr("data-split-source", id).attr("data-split-part", String(s));
+      const $resp = $2('<div class="table-responsive"></div>');
+      const contTableClass = [tableClass, "jatspub-table-continuation"].filter(Boolean).join(" ");
+      const $contTable = $2("<table></table>").attr("class", contTableClass).attr("data-orig-total-rows", String(totalOrigRows)).attr("data-split-part", String(s));
+      if ($origColgroup.length > 0) {
+        $contTable.append($origColgroup.clone());
+      }
+      const $contTbody = $2("<tbody></tbody>");
+      seg.forEach((r) => $contTbody.append(r.el));
+      $contTable.append($contTbody);
+      $resp.append($contTable);
+      $contSection.append($resp);
+      if (s === segments.length - 1 && detachedFooters.length > 0) {
+        detachedFooters.forEach((fn) => $contSection.append(fn));
+      }
+      $insertAfter.after($contSection);
+      $insertAfter = $contSection;
+    }
+    didSplit = true;
+  } else {
+    $tables.each((panelIdx, tbl) => {
+      const $table = $2(tbl);
+      const rawSplit = opts.panel_split_after_rows && opts.panel_split_after_rows[String(panelIdx)];
+      const allRows = collectTableRows($2, $table);
+      const splitPoints = normalizeSplitRows(rawSplit, allRows.length);
+      if (splitPoints.length === 0) return;
+      const totalOrigRows = allRows.length;
+      allRows.forEach((entry, idx) => {
+        $2(entry.el).attr("data-orig-row", String(idx));
+      });
+      const segments = [];
+      let startIdx = 0;
+      for (const sp of splitPoints) {
+        segments.push(allRows.slice(startIdx, sp + 1));
+        startIdx = sp + 1;
+      }
+      segments.push(allRows.slice(startIdx));
+      const $origColgroup = $table.children("colgroup").first();
+      const tableClass = ($table.attr("class") || "").trim();
+      const seg0 = segments[0];
+      clampSegmentRowspans($2, seg0.map((r) => r.el));
+      $table.children("thead, tbody, tfoot, tr").remove();
+      const seg0Thead = seg0.filter((r) => r.section === "thead").map((r) => r.el);
+      const seg0Tbody = seg0.filter((r) => r.section === "tbody").map((r) => r.el);
+      const seg0Tfoot = seg0.filter((r) => r.section === "tfoot").map((r) => r.el);
+      if (seg0Thead.length > 0) {
+        const $th = $2("<thead></thead>");
+        seg0Thead.forEach((tr) => $th.append(tr));
+        $table.append($th);
+      }
+      if (seg0Tbody.length > 0) {
+        const $tb = $2("<tbody></tbody>");
+        seg0Tbody.forEach((tr) => $tb.append(tr));
+        $table.append($tb);
+      }
+      if (seg0Tfoot.length > 0) {
+        const $tf = $2("<tfoot></tfoot>");
+        seg0Tfoot.forEach((tr) => $tf.append(tr));
+        $table.append($tf);
+      }
+      $table.attr("data-orig-total-rows", String(totalOrigRows));
+      $table.attr("data-panel-index", String(panelIdx));
+      $table.attr("data-split-part", "0");
+      const $parentWrapper = $table.parent(".table-responsive");
+      let $insertAfter = $parentWrapper.length > 0 ? $parentWrapper : $table;
+      for (let s = 1; s < segments.length; s++) {
+        const seg = segments[s];
+        if (seg.length === 0) continue;
+        clampSegmentRowspans($2, seg.map((r) => r.el));
+        const contTableClass = [tableClass, "jatspub-table-continuation"].filter(Boolean).join(" ");
+        const $contTable = $2("<table></table>").attr("class", contTableClass).attr("data-orig-total-rows", String(totalOrigRows)).attr("data-panel-index", String(panelIdx)).attr("data-split-part", String(s));
+        if ($origColgroup.length > 0) {
+          $contTable.append($origColgroup.clone());
+        }
+        const $contTbody = $2("<tbody></tbody>");
+        seg.forEach((r) => $contTbody.append(r.el));
+        $contTable.append($contTbody);
+        const $nodeToInsert = $parentWrapper.length > 0 ? $2('<div class="table-responsive jatspub-table-split-wrap"></div>').append($contTable) : $contTable;
+        $insertAfter.after($nodeToInsert);
+        $insertAfter = $nodeToInsert;
+      }
+      didSplit = true;
+    });
+  }
+  return didSplit;
+}
 function applyElementOffset($2, $el, rawOffset) {
   const steps = parseInt(String(rawOffset), 10);
   if (isNaN(steps) || steps === 0 || $el.length === 0) {
@@ -51715,6 +51916,7 @@ function applyPdfConfig($2, config, xmlContent = "") {
   let hasCustomColAligns = false;
   let hasCustomCellValigns = false;
   let hasCustomCellIndents = false;
+  let hasTableSplits = false;
   if (config.elements) {
     for (const [id, opts] of Object.entries(config.elements)) {
       if (!opts) continue;
@@ -51739,7 +51941,50 @@ function applyPdfConfig($2, config, xmlContent = "") {
       if (!isNonPrintTarget && opts.offset !== void 0 && opts.offset !== "") {
         applyElementOffset($2, $el, opts.offset);
       }
+      if (!isNonPrintTarget && (opts.split_after_rows || opts.panel_split_after_rows)) {
+        if (applyTableSplits($2, $el, id, opts)) {
+          hasTableSplits = true;
+        }
+      }
     }
+  }
+  if (hasTableSplits) {
+    head.append(`
+      <style>
+        /* Continuation tables created by split_after_rows: no header styling on first row,
+           keep top and bottom outer table rules and preserve normal data row alignment. */
+        section.jatspub-table-split-part {
+          margin-top: 0.75em;
+        }
+        .jatspub-table-split-wrap {
+          margin-top: 0.75em;
+        }
+        section.table-wrap table.jatspub-table-continuation:not(:has(thead)) tbody tr:first-child:not(:last-child) > :is(td, th),
+        section.table-wrap table.jatspub-table-continuation:not(:has(thead)) tbody tr:first-child:has(> :is(td, th)[colspan]) + tr:not(:last-child) > :is(td, th),
+        section.table-wrap table.jatspub-table-continuation:not(:has(thead)) tbody tr:first-child:not(:last-child):has(> :is(td, th)[colspan]) > :is(td, th)[rowspan],
+        section.table-wrap:is(.header-single, .no-header-inner-lines) table.jatspub-table-continuation:not(:has(thead)) tbody tr:first-child:not(:last-child) > :is(td, th),
+        section.table-wrap.header-double-no-lines table.jatspub-table-continuation:not(:has(thead)) tbody tr:first-child:not(:last-child) > :is(td, th),
+        section.table-wrap.header-double-no-lines table.jatspub-table-continuation:not(:has(thead)) tbody tr:nth-child(2):not(:last-child) > :is(td, th),
+        table.jatspub-table-continuation:not(:has(thead)):not(.line-borders) tbody tr:first-child:not(:last-child) > :is(td, th) {
+          border-bottom: none;
+          --cb-bottom: 0 0 0 0 transparent;
+        }
+        /* Keep first-column left alignment and bold text on data rows of continuation tables (e.g. analesps) */
+        table.jatspub-table-continuation:where(:not(:has(thead))) tbody tr:where(:first-child) > :where(td, th):where(:first-child),
+        table.jatspub-table-continuation:where(:not(:has(thead))) tbody tr:where(:first-child:has(> :is(td, th)[colspan])) + tr > :where(td, th):where(:first-child) {
+          text-align: left;
+        }
+        table.jatspub-table-continuation:where(:not(:has(thead))) tbody tr:where(:first-child) > :where(td, th):where(:first-child) p,
+        table.jatspub-table-continuation:where(:not(:has(thead))) tbody tr:where(:first-child:has(> :is(td, th)[colspan])) + tr > :where(td, th):where(:first-child) p {
+          text-align: left;
+          text-align-last: left !important;
+        }
+        table.jatspub-table-continuation:not(:has(thead)) tbody tr:first-child > :is(td, th) :is(strong, b),
+        table.jatspub-table-continuation:not(:has(thead)) tbody tr:first-child:has(> :is(td, th)[colspan]) + tr > :is(td, th) :is(strong, b) {
+          font-weight: bold;
+        }
+      </style>
+    `);
   }
   if (hasCustomColWidths) {
     head.append(`
@@ -52264,7 +52509,10 @@ function applyPdfConfig($2, config, xmlContent = "") {
 `;
       }
       for (const [id, opts] of Object.entries(config.elements)) {
+        const hasSplitParts = !!(Array.isArray(opts.split_after_rows) && opts.split_after_rows.length > 0 || opts.panel_split_after_rows && Object.keys(opts.panel_split_after_rows).length > 0);
+        const elSelector = hasSplitParts ? `#${id}, .jatspub-split-of-${id}` : `#${id}`;
         let rules = "";
+        let firstOnlyRules = "";
         const elCols = opts.columns !== void 0 ? String(opts.columns).trim() : "";
         const elFloat = opts.float ? String(opts.float).trim() : "";
         let floatHandled = false;
@@ -52298,7 +52546,7 @@ function applyPdfConfig($2, config, xmlContent = "") {
           rules += ` page: landscape; break-before: page !important; break-after: page !important; `;
         }
         if (opts.page_break_before) {
-          rules += ` break-before: page !important; page-break-before: always !important; `;
+          firstOnlyRules += ` break-before: page !important; page-break-before: always !important; `;
         }
         if (opts.rotate !== void 0 && opts.rotate !== "") {
           const rotateVal = typeof opts.rotate === "number" || /^-?\d+(\.\d+)?$/.test(String(opts.rotate).trim()) ? `${String(opts.rotate).trim()}deg` : String(opts.rotate).trim();
@@ -52306,15 +52554,21 @@ function applyPdfConfig($2, config, xmlContent = "") {
         }
         if (rules) {
           css2 += `
-        #${id} {${rules}}
+        ${elSelector} {${rules}}
+`;
+        }
+        if (firstOnlyRules) {
+          css2 += `
+        #${id} {${firstOnlyRules}}
 `;
         }
         if (opts.scale !== void 0 && String(opts.scale).trim() !== "") {
           const scaleStr = String(opts.scale).trim();
           const numScale = parseFloat(scaleStr);
           const maxWidthRule = !isNaN(numScale) && numScale > 0 ? ` max-width: ${Number((numScale * 100).toFixed(4))}% !important;` : "";
+          const tblScaleSel = hasSplitParts ? `#${id} > table, #${id} .table-responsive > table, .jatspub-split-of-${id} > table, .jatspub-split-of-${id} .table-responsive > table` : `#${id} > table, #${id} .table-responsive > table`;
           css2 += `
-        #${id} > table, #${id} .table-responsive > table { zoom: ${scaleStr} !important; }
+        ${tblScaleSel} { zoom: ${scaleStr} !important; }
 `;
           css2 += `        #${id} > img, #${id} > svg, #${id} > picture > img, #${id} figure > img, #${id} figure > svg { zoom: ${scaleStr} !important;${maxWidthRule} }
 `;
