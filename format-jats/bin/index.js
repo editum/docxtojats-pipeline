@@ -52176,7 +52176,7 @@ function applyPdfConfig($2, config, xmlContent = "") {
   const hasCustomPageNum = !!config.page_num_position;
   const hasCustomColumns = !isNaN(pdfCols) && pdfCols > 1;
   const hasCustomElementPrintStyles = !!(config.elements && Object.values(config.elements).some(
-    (opts) => opts && (opts.columns !== void 0 || opts.float !== void 0 || opts.scale !== void 0 || opts.landscape !== void 0 || opts.page_break_before !== void 0 || opts.rotate !== void 0)
+    (opts) => opts && (opts.columns !== void 0 || opts.float !== void 0 || opts.scale !== void 0 || opts.landscape !== void 0 || opts.page_break_before !== void 0 || opts.allow_break !== void 0 || opts.rotate !== void 0)
   ));
   if (!hasCustomHeaders && !hasCustomFooters && !hasCustomPageNum && !hasCustomColumns && !hasCustomElementPrintStyles) {
     return;
@@ -52560,6 +52560,15 @@ function applyPdfConfig($2, config, xmlContent = "") {
         if (firstOnlyRules) {
           css2 += `
         #${id} {${firstOnlyRules}}
+`;
+        }
+        if (opts.allow_break) {
+          const breakSel = hasSplitParts ? `#${id}, #${id} .table-responsive, #${id} table, .jatspub-split-of-${id}, .jatspub-split-of-${id} .table-responsive, .jatspub-split-of-${id} table` : `#${id}, #${id} .table-responsive, #${id} table`;
+          const trSel = hasSplitParts ? `#${id} tr, .jatspub-split-of-${id} tr` : `#${id} tr`;
+          css2 += `
+        ${breakSel} { break-inside: auto !important; page-break-inside: auto !important; overflow: visible !important; }
+`;
+          css2 += `        ${trSel} { break-inside: avoid !important; page-break-inside: avoid !important; }
 `;
         }
         if (opts.scale !== void 0 && String(opts.scale).trim() !== "") {
